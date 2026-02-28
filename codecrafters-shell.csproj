@@ -6,6 +6,11 @@
     <RootNamespace>codecrafters-shell</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <RootNamespace>Codecrafters.Shell</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="src\Abstractions\IRequest.cs" />
+  </ItemGroup>
 
 </Project>
