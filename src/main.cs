@@ -2,13 +2,24 @@ class Program
 {
     static void Main()
     {
-        while(true)
+        bool running = true;
+        while(running)
         {
             Console.Write("$ ");
             var prompt = Console.ReadLine();
-            if(prompt == "exit")
-                break;
-            Console.WriteLine($"{prompt}: command not found");
+
+            switch(prompt)
+            {
+                case "echo":
+                    Console.WriteLine(prompt);
+                    break;
+                case "exit":
+                    running = false;
+                    break;
+                default:
+                    Console.WriteLine($"{prompt}: command not found");
+                    break;
+            }
         }
     }
 }
