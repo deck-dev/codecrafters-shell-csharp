@@ -37,14 +37,27 @@ public sealed class TypeCommand
         string[] paths = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator) ?? [];
         foreach (string path in paths)
         {
-            var fileInfos = new DirectoryInfo(path).GetFiles(commandName, SearchOption.TopDirectoryOnly);
-            var file = fileInfos.FirstOrDefault(f =>
+            try
             {
-                var fileInfo = new FileInfo(Path.Combine(path, f.Name));
-                var attributes = fileInfo.Attributes;
-                return !attributes.HasFlag(FileAttributes.Directory) && attributes.HasFlag(FileAttributes.Normal);
-            });
-            return file?.FullName;
+                var fileInfos = new DirectoryInfo(path).GetFiles($"{commandName}*", SearchOption.TopDirectoryOnly);
+                if (fileInfos.Length == 0)
+                    continue;
+                
+                var file = fileInfos.FirstOrDefault(f =>
+                {
+                    var fileInfo = new FileInfo(Path.Combine(path, f.Name));
+                    var attributes = fileInfo.Attributes;
+                    return !attributes.HasFlag(FileAttributes.Directory);
+                });
+                if (file is null)
+                    continue;
+
+                return file?.FullName;
+            }
+            catch
+            {
+                // Ignore exceptions, e.g. if the path doesn't exist or we don't have permissions to access it
+            }
         }
         return null;
     }
