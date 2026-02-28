@@ -24,7 +24,7 @@ internal static class Program
             }
             
             // Get the part of the prompt after the command for use in command handling
-            string? promptWithoutCommand = prompt?.Skip(command.Length).ToString()?.Trim();
+            string? promptWithoutCommand = prompt?[(command.Length)..]?.TrimStart();
             
             // Handle command
             switch (command)
