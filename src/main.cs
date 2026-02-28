@@ -7,6 +7,7 @@ class Program
             Console.Write("$ ");
             var prompt = Console.ReadLine();
             Console.WriteLine($"{prompt}: command not found");
+            Environment.Exit(1);
         }
     }
 }
