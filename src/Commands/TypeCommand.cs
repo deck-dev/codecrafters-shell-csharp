@@ -14,10 +14,24 @@ public sealed class TypeCommand
         
         var foundCommand = typeof(CommandNames).GetFields()
             .FirstOrDefault(f => f.GetValue(null)?.ToString() == request.CommandName);
-        Console.WriteLine(foundCommand != null
-            ? $"{request.CommandName} is a shell builtin"
-            : $"{request.CommandName}: not found");
-        
+
+        string msg = "";
+        if (foundCommand is not null)
+            msg = $"{request.CommandName} is a shell builtin";
+        else
+        {
+            string? fullPath = FirstOrDefaultInPath(request.CommandName);
+            msg = string.IsNullOrWhiteSpace(fullPath) 
+                ? $"{request.CommandName}: not found" 
+                : $"{request.CommandName} is {fullPath}";
+        }
+        Console.WriteLine(msg);
         return Task.CompletedTask;
+    }
+
+    private static string? FirstOrDefaultInPath(string commandName)
+    {
+        string[] paths = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator) ?? [];
+        return paths.FirstOrDefault(p => p.Contains(commandName));
     }
 }
