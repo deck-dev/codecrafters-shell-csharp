@@ -1,5 +1,11 @@
 class Program
 {
+private static class Commands
+    {
+        public const string Echo = "echo";
+        public const string Exit = "exit";
+    }
+
     static void Main()
     {
         bool running = true;
@@ -8,12 +14,13 @@ class Program
             Console.Write("$ ");
             var prompt = Console.ReadLine();
 
-            switch(prompt)
+            var command = prompt?.Split(' ').FirstOrDefault();
+            switch(command)
             {
-                case "echo":
-                    Console.WriteLine(prompt);
+                case Commands.Echo:
+                    Console.WriteLine(prompt?.Substring(Commands.Echo.Length)?.TrimStart());
                     break;
-                case "exit":
+                case Commands.Exit:
                     running = false;
                     break;
                 default:
