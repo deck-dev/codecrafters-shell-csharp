@@ -70,7 +70,7 @@ public sealed class PromptLexer(string? input)
             if (Peek() == BackSlash)
             {
                 char c = PeekNext();
-                if (c is BackSlash or DoubleQuotes)
+                if (Match(BackSlash) || Match(DoubleQuotes))
                 {
                     _currentToken.Append(Advance());
                     continue;
