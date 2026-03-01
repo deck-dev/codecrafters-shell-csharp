@@ -39,6 +39,7 @@ public sealed class PromptLexer(string? input)
                     if (!inQuotes)
                     {
                         SkipWhitespace();
+                        AddToken();
                         break;
                     }
                     _currentToken.Append(currentChar);
@@ -66,7 +67,10 @@ public sealed class PromptLexer(string? input)
 
     private void AddToken()
     {
-        _tokens.Add(_currentToken.ToString());
+        string token = _currentToken.ToString();
+        if (string.IsNullOrWhiteSpace(token))
+            return;
+        _tokens.Add(token);
         _currentToken.Clear();
     }
     
