@@ -35,7 +35,12 @@ internal sealed class CommandHandlerService(
 
                 // Get the part of the prompt after the command for use in command handling
                 string? promptWithoutCommand = prompt?[commandName.Length..]?.TrimStart();
-
+                
+                // Build a simple lexer to handle quoted strings and whitespace
+                var lexer = new PromptLexer(promptWithoutCommand);
+                var tokens = lexer.Tokenize();
+                promptWithoutCommand = string.Join("", tokens);    
+                
                 // Handle command
                 switch (commandName)
                 {
