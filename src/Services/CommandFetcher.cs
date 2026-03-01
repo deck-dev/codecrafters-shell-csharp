@@ -2,7 +2,7 @@
 
 namespace Codecrafters.Shell.Services;
 
-public sealed class CommandRepository(FileStrategyFactory factory)
+public sealed class CommandFetcher(FileStrategyFactory factory)
 {
     private const string PathEnvVariable = "PATH";
 

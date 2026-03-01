@@ -17,7 +17,7 @@ internal static class Program
             .ConfigureServices(services =>
             {
                 services.AddSingleton<FileStrategyFactory>();
-                services.AddSingleton<CommandRepository>();
+                services.AddSingleton<CommandFetcher>();
                 services.AddHostedService<CommandHandlerService>();
                 services.RegisterCommands(typeof(Program).Assembly);
             });

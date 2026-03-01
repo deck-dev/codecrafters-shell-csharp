@@ -3,7 +3,7 @@ using Codecrafters.Shell.Services;
 
 namespace Codecrafters.Shell.Commands.Type;
 
-public sealed class TypeCommand(CommandRepository commandRepository) : ICommand<TypeRequest>
+public sealed class TypeCommand(CommandFetcher commandFetcher) : ICommand<TypeRequest>
 {
     /// <summary>
     /// Resolves the command name as builtin or executable and writes the result.
@@ -29,7 +29,7 @@ public sealed class TypeCommand(CommandRepository commandRepository) : ICommand<
         }
         else
         {
-            string? fullPath = await commandRepository.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken)
+            string? fullPath = await commandFetcher.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken)
                 .ConfigureAwait(false);
             msg = string.IsNullOrWhiteSpace(fullPath)
                 ? $"{request.CommandName}: not found"

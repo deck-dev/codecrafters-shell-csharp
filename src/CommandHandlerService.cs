@@ -13,7 +13,7 @@ namespace Codecrafters.Shell;
 internal sealed class CommandHandlerService(
     IHostApplicationLifetime applicationLifetime,
     CommandMediator commandMediator,
-    CommandRepository commandRepository) : BackgroundService
+    CommandFetcher commandFetcher) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken token)
     {
@@ -73,7 +73,7 @@ internal sealed class CommandHandlerService(
                         applicationLifetime.StopApplication();
                         break;
                     default:
-                        string? filePath = await commandRepository.FirstOrDefaultInPathAsync(commandName, token)
+                        string? filePath = await commandFetcher.FirstOrDefaultInPathAsync(commandName, token)
                             .ConfigureAwait(false);
                         if (filePath is null)
                         {
