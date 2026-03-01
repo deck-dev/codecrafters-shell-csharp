@@ -4,6 +4,7 @@ namespace Codecrafters.Shell;
 
 public sealed class PromptLexer(string? input)
 {
+    private const char BackSlash = '\\';
     private const char Apostrophe = '\'';
     private const char DoubleQuotes = '"';
 
@@ -24,6 +25,12 @@ public sealed class PromptLexer(string? input)
             char currentChar = Next();
             switch (currentChar)
             {
+                case BackSlash:
+                    // Next character is escaped, add it directly
+                    if (IsAtEnd())
+                        throw new InvalidOperationException("Trailing backslash in input");
+                    _currentToken.Append(Next());
+                    break;
                 case Apostrophe:
                     // Next character is also an apostrophe, bypass then
                     if (Match(Apostrophe))
