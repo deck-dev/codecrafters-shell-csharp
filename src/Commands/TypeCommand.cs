@@ -31,7 +31,7 @@ public sealed class TypeCommand
         Console.WriteLine(msg);
         return Task.CompletedTask;
     }
-
+    
     private static string? FirstOrDefaultInPath(string commandName)
     {
         string[] paths = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator) ?? [];
@@ -39,20 +39,13 @@ public sealed class TypeCommand
         {
             try
             {
-                var fileInfos = new DirectoryInfo(path).GetFiles($"{commandName}*", SearchOption.TopDirectoryOnly);
-                if (fileInfos.Length == 0)
-                    continue;
+                var filePath = Path.Combine(path, commandName);
+                var fileInfo = new FileInfo(filePath);
                 
-                var file = fileInfos.FirstOrDefault(f =>
+                if (fileInfo.Exists && !fileInfo.Attributes.HasFlag(FileAttributes.Directory))
                 {
-                    var fileInfo = new FileInfo(Path.Combine(path, f.Name));
-                    var attributes = fileInfo.Attributes;
-                    return !attributes.HasFlag(FileAttributes.Directory);
-                });
-                if (file is null)
-                    continue;
-
-                return file?.FullName;
+                    return fileInfo.FullName;
+                }
             }
             catch
             {
