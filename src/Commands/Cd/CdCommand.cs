@@ -35,6 +35,13 @@ public sealed class CdCommand :  ICommand<CdRequest>
     {
         try
         {
+            // Replace ~ with the user's home directory if present in the path
+            if(request.Path.Contains('~'))
+            {
+                string homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                request = new CdRequest(Path: request.Path.Replace("~", homeDirectory));
+            }
+            
             Directory.SetCurrentDirectory(request.Path);
         }
         catch (DirectoryNotFoundException)
