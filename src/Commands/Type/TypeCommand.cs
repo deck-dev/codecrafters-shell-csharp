@@ -1,10 +1,16 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using Codecrafters.Shell.Commands.Abstractions;
 using Codecrafters.Shell.Services;
 
-namespace Codecrafters.Shell.Commands;
+namespace Codecrafters.Shell.Commands.Type;
 
-public sealed class TypeCommand(CommandRepository commandRepository)
+public sealed class TypeCommand(CommandRepository commandRepository) : ICommand<TypeRequest>
 {
+    /// <summary>
+    /// Resolves the command name as builtin or executable and writes the result.
+    /// </summary>
+    /// <param name="request">The command request containing the command name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing command execution.</returns>
     public async Task ExecuteAsync(TypeRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.CommandName))
@@ -23,7 +29,8 @@ public sealed class TypeCommand(CommandRepository commandRepository)
         }
         else
         {
-            string? fullPath = await commandRepository.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken).ConfigureAwait(false);
+            string? fullPath = await commandRepository.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken)
+                .ConfigureAwait(false);
             msg = string.IsNullOrWhiteSpace(fullPath)
                 ? $"{request.CommandName}: not found"
                 : $"{request.CommandName} is {fullPath}";
