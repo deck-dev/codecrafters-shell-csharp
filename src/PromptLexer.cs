@@ -6,6 +6,8 @@ public sealed class PromptLexer(string? input)
 {
     private const char Apostrophe = '\'';
         
+    private readonly StringBuilder _currentToken = new();
+    private readonly List<string> _tokens = [];
     private int _position;
 
     public IEnumerable<string> Tokenize()
@@ -13,8 +15,8 @@ public sealed class PromptLexer(string? input)
         if (string.IsNullOrWhiteSpace(input))
             return [];
         
-        List<string> tokens = [];
-        var currentToken = new StringBuilder();
+        _tokens.Clear();
+        _currentToken.Clear();
         bool inQuotes = false;
 
         while (!IsAtEnd())
@@ -23,31 +25,35 @@ public sealed class PromptLexer(string? input)
             switch (currentChar)
             {
                 case Apostrophe:
+                    // Next character is also an apostrophe, bypass then
+                    if (Match(Apostrophe))
+                        break;
+                    
                     // Toggle inQuotes state
                     inQuotes = !inQuotes;
                     if (!inQuotes)
-                    {
-                        tokens.Add(currentToken.ToString());
-                        currentToken.Clear();
-                    }
+                        AddToken();
                     break;
                 case ' ':
                 case '\t':
                     if (!inQuotes)
+                    {
                         SkipWhitespace();
-                    currentToken.Append(currentChar);
+                        break;
+                    }
+                    _currentToken.Append(currentChar);
                     break;
                 default:
-                    currentToken.Append(currentChar);
+                    _currentToken.Append(currentChar);
                     break;
             }
         }
             
-        if(!string.IsNullOrWhiteSpace(currentToken.ToString()))
-            tokens.Add(currentToken.ToString());
-        return tokens;
+        if(!string.IsNullOrWhiteSpace(_currentToken.ToString()))
+            _tokens.Add(_currentToken.ToString());
+        return _tokens;
     }
-
+    
     private void SkipWhitespace()
     {
         while (!IsAtEnd())
@@ -58,15 +64,29 @@ public sealed class PromptLexer(string? input)
         }
     }
 
+    private void AddToken()
+    {
+        _tokens.Add(_currentToken.ToString());
+        _currentToken.Clear();
+    }
+    
+    private bool Match(char next)
+    {
+        if (Peek() != next)
+            return false;
+        _ = Next();
+        return true;
+    }
+    
     private char Next()
     {
         if (IsAtEnd())
             return '\0';
-        char c = input[_position++];
+        char c = input![_position++];
         return c;
     }
 
-    private char Peek() => IsAtEnd() ? '\0' : input[_position];
+    private char Peek() => IsAtEnd() ? '\0' : input![_position];
 
-    private bool IsAtEnd() => _position >= input.Length;
+    private bool IsAtEnd() => _position >= input!.Length;
 }

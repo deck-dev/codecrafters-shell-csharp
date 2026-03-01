@@ -23,7 +23,7 @@ internal sealed class CommandHandlerService(
             {
                 // Wait for user input
                 Console.Write("$ ");
-                string? prompt = Console.ReadLine();
+                string? prompt = Console.ReadLine()?.TrimStart();
 
                 // Extract the command from the prompt
                 string? commandName = prompt?.Split(' ').FirstOrDefault();
@@ -38,21 +38,26 @@ internal sealed class CommandHandlerService(
                 
                 // Build a simple lexer to handle quoted strings and whitespace
                 var lexer = new PromptLexer(promptWithoutCommand);
-                var tokens = lexer.Tokenize();
-                promptWithoutCommand = string.Join("", tokens);    
+                var arguments = lexer.Tokenize().ToList();  
                 
                 // Handle command
                 switch (commandName)
                 {
                     case CommandNames.Type:
                     {
-                        var request = new TypeRequest(promptWithoutCommand);
+                        if(arguments.Count > 1)
+                        {
+                            Console.WriteLine("Usage: type <command>");
+                            break;
+                        }
+                        var request = new TypeRequest(arguments.FirstOrDefault());
                         _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
                     }
                     case CommandNames.Echo:
                     {
-                        var request = new EchoRequest(promptWithoutCommand);
+                        string joinedArgs = string.Join(" ", arguments);
+                        var request = new EchoRequest(joinedArgs);
                         _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
                     }
@@ -64,12 +69,13 @@ internal sealed class CommandHandlerService(
                     }
                     case CommandNames.Cd:
                     {
-                        if(string.IsNullOrWhiteSpace(promptWithoutCommand))
+                        string joinedArgs = string.Join(" ", arguments);
+                        if(string.IsNullOrWhiteSpace(joinedArgs))
                         {
                             Console.WriteLine("Usage: cd <path>");
                             break;
                         }
-                        var request = new CdRequest(promptWithoutCommand);
+                        var request = new CdRequest(joinedArgs);
                         _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
                     }
@@ -85,9 +91,7 @@ internal sealed class CommandHandlerService(
                             Console.WriteLine($"{prompt}: command not found");
                             break;
                         }
-                        var p = Process.Start(Path.GetFileName(filePath), promptWithoutCommand ?? string.Empty);
-                        await p.WaitForExitAsync(token).ConfigureAwait(false);
-                        p.Dispose();
+                        await ExecuteProgramAsync(filePath, arguments, token);
                         break;
                 }
             }
@@ -96,5 +100,12 @@ internal sealed class CommandHandlerService(
                 Console.WriteLine($"Error executing command: {e.Message}");
             }
         }
+    }
+
+    private static async Task ExecuteProgramAsync(string filePath, IEnumerable<string>? arguments, CancellationToken token)
+    {
+        var p = Process.Start(Path.GetFileName(filePath), arguments ?? []);
+        await p.WaitForExitAsync(token).ConfigureAwait(false);
+        p.Dispose();
     }
 }
