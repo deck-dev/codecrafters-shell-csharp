@@ -1,4 +1,6 @@
-﻿namespace Codecrafters.Shell.Commands;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace Codecrafters.Shell.Commands;
 
 public sealed record TypeRequest(string? CommandName);
 
@@ -32,6 +34,7 @@ public sealed class TypeCommand
         return Task.CompletedTask;
     }
     
+    [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility")]
     private static string? FirstOrDefaultInPath(string commandName)
     {
         string[] paths = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator) ?? [];
@@ -39,12 +42,12 @@ public sealed class TypeCommand
         {
             try
             {
-                var filePath = Path.Combine(path, commandName);
-                var fileInfo = new FileInfo(filePath);
+                string filePath = Path.Combine(path, commandName);
+                var unixFile = File.GetUnixFileMode(filePath);
                 
-                if (fileInfo.Exists && !fileInfo.Attributes.HasFlag(FileAttributes.Directory))
+                if ((unixFile & UnixFileMode.UserExecute) != 0)
                 {
-                    return fileInfo.FullName;
+                    return filePath;
                 }
             }
             catch
