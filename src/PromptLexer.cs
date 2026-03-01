@@ -65,10 +65,21 @@ public sealed class PromptLexer(string? input)
         {
             if (IsAtEnd())
                 throw new InvalidOperationException("Unterminated string literal");
+
+            if (Peek() == BackSlash)
+                switch (PeekNext())
+                {
+                    case BackSlash:
+                    case DoubleQuotes:
+                        _currentToken.Append(Next());
+                        break;
+                }
+
             if (Match(delimiter) && !Match(delimiter))
                 break;
             _currentToken.Append(Next());
         }
+
         AddToken();
     }
 
@@ -110,6 +121,14 @@ public sealed class PromptLexer(string? input)
     private char Peek()
     {
         return IsAtEnd() ? '\0' : input![_position];
+    }
+
+    private char PeekNext()
+    {
+        _position++;
+        char c = IsAtEnd() ? '\0' : input![_position];
+        _position--;
+        return c;
     }
 
     private bool IsAtEnd()
