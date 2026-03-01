@@ -1,4 +1,4 @@
-﻿namespace Codecrafters.Shell;
+﻿namespace Codecrafters.Shell.Commands;
 
 public static class CommandNames
 {
