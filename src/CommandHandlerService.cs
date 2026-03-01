@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Codecrafters.Shell.Commands;
 using Codecrafters.Shell.Commands.Abstractions;
+using Codecrafters.Shell.Commands.Cd;
 using Codecrafters.Shell.Commands.Echo;
 using Codecrafters.Shell.Commands.Pwd;
 using Codecrafters.Shell.Commands.Type;
@@ -53,6 +54,17 @@ internal sealed class CommandHandlerService(
                     case CommandNames.Pwd:
                     {
                         var request = new PwdRequest();
+                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                        break;
+                    }
+                    case CommandNames.Cd:
+                    {
+                        if(string.IsNullOrWhiteSpace(promptWithoutCommand))
+                        {
+                            Console.WriteLine("Usage: cd <path>");
+                            break;
+                        }
+                        var request = new CdRequest(promptWithoutCommand);
                         _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
                     }
