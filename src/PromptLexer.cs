@@ -22,14 +22,14 @@ public sealed class PromptLexer(string? input)
 
         while (!IsAtEnd())
         {
-            char currentChar = Next();
+            char currentChar = Advance();
             switch (currentChar)
             {
                 case BackSlash:
                     // Next character is escaped, add it directly
                     if (IsAtEnd())
                         throw new InvalidOperationException("Trailing backslash in input");
-                    _currentToken.Append(Next());
+                    _currentToken.Append(Advance());
                     break;
                 case Apostrophe:
                     // Next character is also an apostrophe, bypass then
@@ -69,22 +69,15 @@ public sealed class PromptLexer(string? input)
             // Special escape handling for backslash
             if (Peek() == BackSlash)
             {
-                switch (PeekNext())
-                {
-                    case BackSlash:
-                    case DoubleQuotes:
-                        _ = Next();
-                        _currentToken.Append(Next());
-                        break;
-                }
+                char c = PeekNext();
+                if (c == BackSlash || c == DoubleQuotes)
+                    _ = Advance();
             }
 
             if (Match(delimiter) && !Match(delimiter))
                 break;
-            _currentToken.Append(Next());
+            _currentToken.Append(Advance());
         }
-
-        AddToken();
     }
 
     private void SkipWhitespace()
@@ -93,7 +86,7 @@ public sealed class PromptLexer(string? input)
         {
             if (!char.IsWhiteSpace(Peek()))
                 break;
-            _ = Next();
+            _ = Advance();
         }
     }
 
@@ -106,37 +99,19 @@ public sealed class PromptLexer(string? input)
         _currentToken.Clear();
     }
 
-    private bool Match(char next)
+    private char Advance() => input![_position++];
+
+    private char Peek() => IsAtEnd() ? '\0' : input![_position];
+
+    private char PeekNext() => _position + 1 >= input!.Length ? '\0' : input![_position + 1];
+    
+    private bool Match(char c)
     {
-        if (Peek() != next)
+        if(Peek() != c)
             return false;
-        _ = Next();
+        _position++;
         return true;
     }
 
-    private char Next()
-    {
-        if (IsAtEnd())
-            return '\0';
-        char c = input![_position++];
-        return c;
-    }
-
-    private char Peek()
-    {
-        return IsAtEnd() ? '\0' : input![_position];
-    }
-
-    private char PeekNext()
-    {
-        _position++;
-        char c = IsAtEnd() ? '\0' : input![_position];
-        _position--;
-        return c;
-    }
-
-    private bool IsAtEnd()
-    {
-        return _position >= input!.Length;
-    }
+    private bool IsAtEnd() =>  _position >= input!.Length;
 }
