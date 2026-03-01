@@ -42,7 +42,7 @@ public sealed class EchoCommand : ICommand<EchoRequest>
                 switch (currentChar)
                 {
                     case Apostrophe:
-                        if (Peek() == Apostrophe)
+                        if (PeekNext() == Apostrophe)
                         {
                             // Regular ' character, not a quote delimiter
                             currentToken.Append(Apostrophe);
@@ -59,30 +59,29 @@ public sealed class EchoCommand : ICommand<EchoRequest>
                         break;
                     case ' ':
                     case '\t':
-                    case '\r':
-                    case '\n':
-                        if (inQuotes)
-                        {
-                            currentToken.Append(currentChar);
-                        }
-                        else
-                        {
+                        if (!inQuotes)
                             SkipWhitespace();
-                            currentToken.Append(' ');
-                        }
+                        currentToken.Append(currentChar);
                         break;
                     default:
                         currentToken.Append(currentChar);
                         break;
                 }
             }
-
+            
+            if(!string.IsNullOrWhiteSpace(currentToken.ToString()))
+                tokens.Add(currentToken.ToString());
             return tokens;
         }
 
         private void SkipWhitespace()
         {
-            while (char.IsWhiteSpace(Next()));
+            while (!IsAtEnd())
+            {
+                if (!char.IsWhiteSpace(Peek()))
+                    break;
+                _ = Next();
+            }
         }
 
         private char Next()
@@ -93,11 +92,10 @@ public sealed class EchoCommand : ICommand<EchoRequest>
             return c;
         }
 
-        private char Peek()
-        {
-            return IsAtEnd() ? '\0' : input[_position + 1];
-        }
+        private char Peek() => IsAtEnd() ? '\0' : input[_position];
         
+        private char PeekNext() => IsAtEnd() ? '\0' : input[_position + 1];
+
         private bool IsAtEnd() => _position >= input.Length;
     }
 }
