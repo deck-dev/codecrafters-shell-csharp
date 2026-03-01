@@ -2,6 +2,7 @@
 using Codecrafters.Shell.Commands;
 using Codecrafters.Shell.Commands.Abstractions;
 using Codecrafters.Shell.Commands.Echo;
+using Codecrafters.Shell.Commands.Pwd;
 using Codecrafters.Shell.Commands.Type;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.Hosting;
@@ -49,6 +50,12 @@ internal sealed class CommandHandlerService(
                         _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
                     }
+                    case CommandNames.Pwd:
+                    {
+                        var request = new PwdRequest();
+                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                        break;
+                    }
                     case CommandNames.Exit:
                         await StopAsync(token).ConfigureAwait(false);
                         applicationLifetime.StopApplication();
@@ -63,6 +70,7 @@ internal sealed class CommandHandlerService(
                         }
                         var p = Process.Start(Path.GetFileName(filePath), promptWithoutCommand ?? string.Empty);
                         await p.WaitForExitAsync(token).ConfigureAwait(false);
+                        p.Dispose();
                         break;
                 }
             }
