@@ -53,6 +53,7 @@ public sealed class EchoCommand : ICommand<EchoRequest>
                         inQuotes = !inQuotes;
                         if (!inQuotes)
                         {
+                            Next();
                             tokens.Add(currentToken.ToString());
                             currentToken.Clear();
                         }
