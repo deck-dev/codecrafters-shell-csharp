@@ -57,7 +57,10 @@ public sealed class EchoCommand : ICommand<EchoRequest>
                             currentToken.Clear();
                         }
                         break;
-                    default:
+                    case ' ':
+                    case '\t':
+                    case '\r':
+                    case '\n':
                         if (inQuotes)
                         {
                             currentToken.Append(currentChar);
@@ -67,6 +70,9 @@ public sealed class EchoCommand : ICommand<EchoRequest>
                             SkipWhitespace();
                             currentToken.Append(' ');
                         }
+                        break;
+                    default:
+                        currentToken.Append(currentChar);
                         break;
                 }
             }
