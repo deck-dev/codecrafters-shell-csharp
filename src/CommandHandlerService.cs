@@ -25,20 +25,22 @@ internal sealed class CommandHandlerService(
                 Console.Write("$ ");
                 string? prompt = Console.ReadLine()?.TrimStart();
 
+                // Build a simple lexer to handle quoted strings and whitespace
+                var lexer = new PromptLexer(prompt);
+                var tokens = lexer.Tokenize().ToList();  
+                
+                if(tokens.Count == 0)
+                    throw new InvalidOperationException("No command entered.");
+                
+                string commandName = tokens.FirstOrDefault() ?? string.Empty;
+                var arguments = tokens.Skip(1).ToList();
+                
                 // Extract the command from the prompt
-                string? commandName = prompt?.Split(' ').FirstOrDefault();
                 if (string.IsNullOrWhiteSpace(commandName))
                 {
                     Console.WriteLine($"{prompt}: command not found");
                     continue;
                 }
-
-                // Get the part of the prompt after the command for use in command handling
-                string? promptWithoutCommand = prompt?[commandName.Length..]?.TrimStart();
-                
-                // Build a simple lexer to handle quoted strings and whitespace
-                var lexer = new PromptLexer(promptWithoutCommand);
-                var arguments = lexer.Tokenize().ToList();  
                 
                 // Handle command
                 switch (commandName)

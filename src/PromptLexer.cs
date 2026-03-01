@@ -67,7 +67,7 @@ public sealed class PromptLexer(string? input)
                 throw new InvalidOperationException("Unterminated string literal");
 
             // Special escape handling for backslash
-            if (Peek() == BackSlash && delimiter == DoubleQuotes)
+            if (delimiter == DoubleQuotes && Peek() == BackSlash)
             {
                 if (Match(BackSlash) || Match(DoubleQuotes))
                 {
