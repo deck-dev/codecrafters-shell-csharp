@@ -66,14 +66,18 @@ public sealed class PromptLexer(string? input)
             if (IsAtEnd())
                 throw new InvalidOperationException("Unterminated string literal");
 
+            // Special escape handling for backslash
             if (Peek() == BackSlash)
+            {
                 switch (PeekNext())
                 {
                     case BackSlash:
                     case DoubleQuotes:
+                        _ = Next();
                         _currentToken.Append(Next());
                         break;
                 }
+            }
 
             if (Match(delimiter) && !Match(delimiter))
                 break;
