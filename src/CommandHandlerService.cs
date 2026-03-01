@@ -61,7 +61,7 @@ internal sealed class CommandHandlerService(
                             Console.WriteLine($"{prompt}: command not found");
                             break;
                         }
-                        Process.Start(Path.GetFileNameWithoutExtension(cmd), promptWithoutCommand ?? string.Empty);
+                        Process.Start(Path.GetFileName(cmd), promptWithoutCommand ?? string.Empty);
                         break;
                 }
             }
