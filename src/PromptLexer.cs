@@ -5,7 +5,8 @@ namespace Codecrafters.Shell;
 public sealed class PromptLexer(string? input)
 {
     private const char Apostrophe = '\'';
-        
+    private const char DoubleQuotes = '"';
+
     private readonly StringBuilder _currentToken = new();
     private readonly List<string> _tokens = [];
     private int _position;
@@ -14,10 +15,9 @@ public sealed class PromptLexer(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))
             return [];
-        
+
         _tokens.Clear();
         _currentToken.Clear();
-        bool inQuotes = false;
 
         while (!IsAtEnd())
         {
@@ -28,33 +28,43 @@ public sealed class PromptLexer(string? input)
                     // Next character is also an apostrophe, bypass then
                     if (Match(Apostrophe))
                         break;
-                    
-                    // Toggle inQuotes state
-                    inQuotes = !inQuotes;
-                    if (!inQuotes)
-                        AddToken();
+                    AddString(Apostrophe);
+                    break;
+                case DoubleQuotes:
+                    // Next character is also an apostrophe, bypass then
+                    if (Match(DoubleQuotes))
+                        break;
+                    AddString(DoubleQuotes);
                     break;
                 case ' ':
                 case '\t':
-                    if (!inQuotes)
-                    {
-                        SkipWhitespace();
-                        AddToken();
-                        break;
-                    }
-                    _currentToken.Append(currentChar);
+                    SkipWhitespace();
+                    AddToken();
                     break;
                 default:
                     _currentToken.Append(currentChar);
                     break;
             }
         }
-            
-        if(!string.IsNullOrWhiteSpace(_currentToken.ToString()))
+
+        if (!string.IsNullOrWhiteSpace(_currentToken.ToString()))
             _tokens.Add(_currentToken.ToString());
         return _tokens;
     }
-    
+
+    private void AddString(char delimiter)
+    {
+        while (true)
+        {
+            if (IsAtEnd())
+                throw new InvalidOperationException("Unterminated string literal");
+            if (Match(delimiter) && !Match(delimiter))
+                break;
+            _currentToken.Append(Next());
+        }
+        AddToken();
+    }
+
     private void SkipWhitespace()
     {
         while (!IsAtEnd())
@@ -73,7 +83,7 @@ public sealed class PromptLexer(string? input)
         _tokens.Add(token);
         _currentToken.Clear();
     }
-    
+
     private bool Match(char next)
     {
         if (Peek() != next)
@@ -81,7 +91,7 @@ public sealed class PromptLexer(string? input)
         _ = Next();
         return true;
     }
-    
+
     private char Next()
     {
         if (IsAtEnd())
@@ -90,7 +100,13 @@ public sealed class PromptLexer(string? input)
         return c;
     }
 
-    private char Peek() => IsAtEnd() ? '\0' : input![_position];
+    private char Peek()
+    {
+        return IsAtEnd() ? '\0' : input![_position];
+    }
 
-    private bool IsAtEnd() => _position >= input!.Length;
+    private bool IsAtEnd()
+    {
+        return _position >= input!.Length;
+    }
 }
