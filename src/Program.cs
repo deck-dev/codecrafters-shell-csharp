@@ -16,6 +16,7 @@ internal static class Program
             .ConfigureLogging(logging => logging.ClearProviders())
             .ConfigureServices(services =>
             {
+                services.AddSingleton<FileStrategyFactory>();
                 services.AddSingleton<CommandRepository>();
                 services.AddHostedService<CommandHandlerService>();
                 services.RegisterCommands(typeof(Program).Assembly);

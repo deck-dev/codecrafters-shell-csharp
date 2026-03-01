@@ -17,49 +17,57 @@ internal sealed class CommandHandlerService(
     {
         while (!token.IsCancellationRequested)
         {
-            // Wait for user input
-            Console.Write("$ ");
-            string? prompt = Console.ReadLine();
-
-            // Extract the command from the prompt
-            string? command = prompt?.Split(' ').FirstOrDefault();
-            if (string.IsNullOrWhiteSpace(command))
+            try
             {
-                Console.WriteLine($"{prompt}: command not found");
-                continue;
-            }
+                // Wait for user input
+                Console.Write("$ ");
+                string? prompt = Console.ReadLine();
 
-            // Get the part of the prompt after the command for use in command handling
-            string? promptWithoutCommand = prompt?[command.Length..]?.TrimStart();
+                // Extract the command from the prompt
+                string? commandName = prompt?.Split(' ').FirstOrDefault();
+                if (string.IsNullOrWhiteSpace(commandName))
+                {
+                    Console.WriteLine($"{prompt}: command not found");
+                    continue;
+                }
 
-            // Handle command
-            switch (command)
-            {
-                case CommandNames.Type:
+                // Get the part of the prompt after the command for use in command handling
+                string? promptWithoutCommand = prompt?[commandName.Length..]?.TrimStart();
+
+                // Handle command
+                switch (commandName)
                 {
-                    var request = new TypeRequest(promptWithoutCommand);
-                    _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
-                    break;
-                }
-                case CommandNames.Echo:
-                {
-                    var request = new EchoRequest(promptWithoutCommand);
-                    _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
-                    break;
-                }
-                case CommandNames.Exit:
-                    await StopAsync(token).ConfigureAwait(false);
-                    applicationLifetime.StopApplication();
-                    break;
-                default:
-                    string? cmd = await commandRepository.FirstOrDefaultInPathAsync(command, token).ConfigureAwait(false);
-                    if (cmd is null)
+                    case CommandNames.Type:
                     {
-                        Console.WriteLine($"{prompt}: command not found");
+                        var request = new TypeRequest(promptWithoutCommand);
+                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
                     }
-                    Process.Start(cmd, promptWithoutCommand ?? string.Empty);
-                    break;
+                    case CommandNames.Echo:
+                    {
+                        var request = new EchoRequest(promptWithoutCommand);
+                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                        break;
+                    }
+                    case CommandNames.Exit:
+                        await StopAsync(token).ConfigureAwait(false);
+                        applicationLifetime.StopApplication();
+                        break;
+                    default:
+                        string? cmd = await commandRepository.FirstOrDefaultInPathAsync(commandName, token)
+                            .ConfigureAwait(false);
+                        if (cmd is null)
+                        {
+                            Console.WriteLine($"{prompt}: command not found");
+                            break;
+                        }
+                        Process.Start(cmd, promptWithoutCommand ?? string.Empty);
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Error executing command: {e.Message}");
             }
         }
     }
