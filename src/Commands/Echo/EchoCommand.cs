@@ -42,18 +42,10 @@ public sealed class EchoCommand : ICommand<EchoRequest>
                 switch (currentChar)
                 {
                     case Apostrophe:
-                        if (PeekNext() == Apostrophe)
-                        {
-                            // Regular ' character, not a quote delimiter
-                            currentToken.Append(Apostrophe);
-                            _position++;
-                            break;
-                        }
                         // Toggle inQuotes state
                         inQuotes = !inQuotes;
                         if (!inQuotes)
                         {
-                            Next();
                             tokens.Add(currentToken.ToString());
                             currentToken.Clear();
                         }
@@ -94,8 +86,6 @@ public sealed class EchoCommand : ICommand<EchoRequest>
         }
 
         private char Peek() => IsAtEnd() ? '\0' : input[_position];
-        
-        private char PeekNext() => IsAtEnd() ? '\0' : input[_position + 1];
 
         private bool IsAtEnd() => _position >= input.Length;
     }
