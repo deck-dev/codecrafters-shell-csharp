@@ -54,14 +54,15 @@ internal sealed class CommandHandlerService(
                         applicationLifetime.StopApplication();
                         break;
                     default:
-                        string? cmd = await commandRepository.FirstOrDefaultInPathAsync(commandName, token)
+                        string? filePath = await commandRepository.FirstOrDefaultInPathAsync(commandName, token)
                             .ConfigureAwait(false);
-                        if (cmd is null)
+                        if (filePath is null)
                         {
                             Console.WriteLine($"{prompt}: command not found");
                             break;
                         }
-                        Process.Start(Path.GetFileName(cmd), promptWithoutCommand ?? string.Empty);
+                        var p = Process.Start(Path.GetFileName(filePath), promptWithoutCommand ?? string.Empty);
+                        await p.WaitForExitAsync(token).ConfigureAwait(false);
                         break;
                 }
             }
