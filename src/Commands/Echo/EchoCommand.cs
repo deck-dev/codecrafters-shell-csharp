@@ -1,4 +1,5 @@
-﻿using Codecrafters.Shell.Commands.Abstractions;
+﻿using System.Text;
+using Codecrafters.Shell.Commands.Abstractions;
 
 namespace Codecrafters.Shell.Commands.Echo;
 
@@ -14,22 +15,83 @@ public sealed class EchoCommand : ICommand<EchoRequest>
     {
         if (string.IsNullOrWhiteSpace(request.Message))
             return Task.CompletedTask;
-        
-        string msg = string.Empty;
-        if(request.Message.StartsWith('\u0027'))
-        {
-            // Remove single quotes from the message to prevent potential issues with command parsing or output formatting.
-            // But if you find sequential single quotes, you should not remove them, because they are used to escape single quotes in the message.
-            msg = request.Message.Replace("''", "\0").Replace("'", "").Replace("\0", "'");
-        }
-        else
-        {
-            // Compact spaces in the message to a single space to ensure consistent output formatting, especially when the input may contain multiple consecutive spaces.
-            msg = string.Join(' ', request.Message.Split([' '], StringSplitOptions.RemoveEmptyEntries));
-        }
 
+        // Build a simple lexer to handle quoted strings and whitespace
+        var lexer = new EchoLexer(request.Message);
+        var tokens = lexer.Tokenize();
+        Console.WriteLine(string.Join("", tokens));
 
-        Console.WriteLine(msg);
         return Task.CompletedTask;
+    }
+
+    private class EchoLexer(string input)
+    {
+        private const char Apostrophe = '\'';
+        
+        private int _position;
+
+        public IEnumerable<string> Tokenize()
+        {
+            List<string> tokens = [];
+            var currentToken = new StringBuilder();
+            bool inQuotes = false;
+
+            while (!IsAtEnd())
+            {
+                char currentChar = Next();
+                switch (currentChar)
+                {
+                    case Apostrophe:
+                        if (Peek() == Apostrophe)
+                        {
+                            // Regular ' character, not a quote delimiter
+                            currentToken.Append(Apostrophe);
+                            _position++;
+                            break;
+                        }
+                        // Toggle inQuotes state
+                        inQuotes = !inQuotes;
+                        if (!inQuotes)
+                        {
+                            tokens.Add(currentToken.ToString());
+                            currentToken.Clear();
+                        }
+                        break;
+                    default:
+                        if (inQuotes)
+                        {
+                            currentToken.Append(currentChar);
+                        }
+                        else
+                        {
+                            SkipWhitespace();
+                            currentToken.Append(' ');
+                        }
+                        break;
+                }
+            }
+
+            return tokens;
+        }
+
+        private void SkipWhitespace()
+        {
+            while (char.IsWhiteSpace(Next()));
+        }
+
+        private char Next()
+        {
+            if (IsAtEnd())
+                return '\0';
+            char c = input[_position++];
+            return c;
+        }
+
+        private char Peek()
+        {
+            return IsAtEnd() ? '\0' : input[_position + 1];
+        }
+        
+        private bool IsAtEnd() => _position >= input.Length;
     }
 }
