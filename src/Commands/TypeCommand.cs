@@ -1,17 +1,16 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using Codecrafters.Shell.Services;
 
 namespace Codecrafters.Shell.Commands;
 
-public sealed record TypeRequest(string? CommandName);
-
-public sealed class TypeCommand
+public sealed class TypeCommand(CommandRepository commandRepository)
 {
-    public Task ExecuteAsync(TypeRequest request, CancellationToken cancellationToken = default)
+    public async Task ExecuteAsync(TypeRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.CommandName))
         {
             Console.WriteLine("Usage: type <command>");
-            return Task.CompletedTask;
+            return;
         }
 
         var foundCommand = typeof(CommandNames).GetFields()
@@ -24,37 +23,12 @@ public sealed class TypeCommand
         }
         else
         {
-            string? fullPath = FirstOrDefaultInPath(request.CommandName);
+            string? fullPath = await commandRepository.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken).ConfigureAwait(false);
             msg = string.IsNullOrWhiteSpace(fullPath)
                 ? $"{request.CommandName}: not found"
                 : $"{request.CommandName} is {fullPath}";
         }
 
         Console.WriteLine(msg);
-        return Task.CompletedTask;
-    }
-    
-    [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility")]
-    private static string? FirstOrDefaultInPath(string commandName)
-    {
-        string[] paths = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator) ?? [];
-        foreach (string path in paths)
-        {
-            try
-            {
-                string filePath = Path.Combine(path, commandName);
-                var unixFile = File.GetUnixFileMode(filePath);
-                
-                if ((unixFile & UnixFileMode.UserExecute) != 0)
-                {
-                    return filePath;
-                }
-            }
-            catch
-            {
-                // Ignore exceptions, e.g. if the path doesn't exist or we don't have permissions to access it
-            }
-        }
-        return null;
     }
 }
