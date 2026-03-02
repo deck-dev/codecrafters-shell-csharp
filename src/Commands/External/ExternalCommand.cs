@@ -26,6 +26,7 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
             FileName = executableName,
             WorkingDirectory = executableDirectory ?? Directory.GetCurrentDirectory(),
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             UseShellExecute = false
         };
 
