@@ -1,4 +1,5 @@
-﻿namespace Codecrafters.Shell.Commands;
+// File documentation: part of the Codecrafters.Shell implementation.
+namespace Codecrafters.Shell.Commands;
 
 public static class CommandNames
 {

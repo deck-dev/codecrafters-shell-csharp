@@ -1,4 +1,5 @@
-﻿using System.Text;
+// File documentation: part of the Codecrafters.Shell implementation.
+using System.Text;
 using Codecrafters.Shell.Parser.Exceptions;
 
 namespace Codecrafters.Shell.Parser;

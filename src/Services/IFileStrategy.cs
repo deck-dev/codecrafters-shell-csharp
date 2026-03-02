@@ -1,4 +1,5 @@
-﻿namespace Codecrafters.Shell.Services;
+// File documentation: part of the Codecrafters.Shell implementation.
+namespace Codecrafters.Shell.Services;
 
 /// <summary>
 /// Defines a strategy for searching and retrieving file paths based on a given file path pattern.

@@ -1,3 +1,4 @@
+// File documentation: part of the Codecrafters.Shell implementation.
 using Codecrafters.Shell.Extensions;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.DependencyInjection;

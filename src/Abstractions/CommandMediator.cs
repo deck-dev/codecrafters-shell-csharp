@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+// File documentation: part of the Codecrafters.Shell implementation.
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Codecrafters.Shell.Abstractions;
 

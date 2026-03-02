@@ -1,4 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
+// File documentation: part of the Codecrafters.Shell implementation.
+using System.Diagnostics.CodeAnalysis;
 
 namespace Codecrafters.Shell.Services;
 

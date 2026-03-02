@@ -1,4 +1,5 @@
-﻿using Codecrafters.Shell.Abstractions;
+// File documentation: part of the Codecrafters.Shell implementation.
+using Codecrafters.Shell.Abstractions;
 using Microsoft.Extensions.Hosting;
 
 namespace Codecrafters.Shell.Commands.Exit;

@@ -1,4 +1,5 @@
-﻿using Codecrafters.Shell.Abstractions;
+// File documentation: part of the Codecrafters.Shell implementation.
+using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Commands;
 using Codecrafters.Shell.Commands.Cd;
 using Codecrafters.Shell.Commands.Echo;

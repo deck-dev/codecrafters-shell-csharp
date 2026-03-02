@@ -1,4 +1,5 @@
-﻿using Codecrafters.Shell.Parser.Exceptions;
+// File documentation: part of the Codecrafters.Shell implementation.
+using Codecrafters.Shell.Parser.Exceptions;
 
 namespace Codecrafters.Shell.Parser;
 

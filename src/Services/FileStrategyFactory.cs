@@ -1,4 +1,5 @@
-﻿namespace Codecrafters.Shell.Services;
+// File documentation: part of the Codecrafters.Shell implementation.
+namespace Codecrafters.Shell.Services;
 
 /// <summary>
 /// A factory class responsible for creating platform-specific file strategy implementations.

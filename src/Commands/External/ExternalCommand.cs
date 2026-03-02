@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+// File documentation: part of the Codecrafters.Shell implementation.
+using System.Diagnostics;
 using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Parser;
 using Codecrafters.Shell.Services;
@@ -7,6 +8,12 @@ namespace Codecrafters.Shell.Commands.External;
 
 public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<ExternalRequest, string>
 {
+    /// <summary>
+    /// Executes an external program resolved from PATH and returns the stream content that should remain visible on the shell.
+    /// </summary>
+    /// <param name="request">The command name, arguments and optional redirection metadata.</param>
+    /// <param name="token">Cancellation token for process execution.</param>
+    /// <returns>The output content that should be printed to console by the caller.</returns>
     public async Task<string> ExecuteAsync(ExternalRequest request, CancellationToken token)
     {
         string? fileName = await commandFetcher.FirstOrDefaultInPathAsync(request.CommandName, token)
@@ -17,6 +24,9 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
         return string.Empty;
     }
     
+    /// <summary>
+    /// Runs the external executable, captures both streams, applies redirection when requested, and returns printable content.
+    /// </summary>
     private static async Task<string> ExecuteProgramAsync(
         string fileName,
         IEnumerable<string>? arguments,
@@ -48,12 +58,14 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
 
         if (!string.IsNullOrWhiteSpace(textToRedirect))
         {
+            // 2>: write stderr to file and keep stdout visible in terminal.
             if (redirectionType == RedirectionType.Error)
             {
                 await File.WriteAllTextAsync(textToRedirect, stderr, token).ConfigureAwait(false);
                 return stdout;
             }
 
+            // 1>/ >: write stdout to file and keep stderr visible in terminal.
             await File.WriteAllTextAsync(textToRedirect, stdout, token).ConfigureAwait(false);
             return stderr;
         }

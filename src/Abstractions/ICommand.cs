@@ -1,4 +1,5 @@
-﻿namespace Codecrafters.Shell.Abstractions;
+// File documentation: part of the Codecrafters.Shell implementation.
+namespace Codecrafters.Shell.Abstractions;
 
 public interface ICommand<in TRequest> where TRequest : IRequest
 {
