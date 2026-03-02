@@ -36,13 +36,14 @@ public static class CommandExtensions
             bool isErrorRedirection = prompt.RedirectionType == RedirectionType.Error;
             bool isExternalRequest = request is ExternalRequest;
 
-            if (!isErrorRedirection || isExternalRequest)
+            if (!isErrorRedirection)
             {
                 await File.WriteAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
                 return;
             }
 
-            await File.WriteAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
+            if (!isExternalRequest)
+                await File.WriteAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
         }
 
         if (!string.IsNullOrWhiteSpace(content))

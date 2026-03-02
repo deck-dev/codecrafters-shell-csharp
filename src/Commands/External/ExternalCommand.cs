@@ -12,12 +12,17 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
         string? fileName = await commandFetcher.FirstOrDefaultInPathAsync(request.CommandName, token)
             .ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(fileName))
-            return await ExecuteProgramAsync(fileName, request.Arguments, request.RedirectionType, token);
+            return await ExecuteProgramAsync(fileName, request.Arguments, request.RedirectionType, request.TextToRedirect, token);
         Console.WriteLine($"{request.CommandName}: command not found");
         return string.Empty;
     }
     
-    private static async Task<string> ExecuteProgramAsync(string fileName, IEnumerable<string>? arguments, RedirectionType redirectionType, CancellationToken token)
+    private static async Task<string> ExecuteProgramAsync(
+        string fileName,
+        IEnumerable<string>? arguments,
+        RedirectionType redirectionType,
+        string? textToRedirect,
+        CancellationToken token)
     {
         string executableName = Path.GetFileName(fileName);
         string? executableDirectory = Path.GetDirectoryName(fileName);
@@ -34,11 +39,16 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
             startInfo.ArgumentList.Add(argument);
         
         using var p = Process.Start(startInfo) ?? throw new InvalidOperationException($"Failed to start process: {executableName}");
+        var stdoutTask = p.StandardOutput.ReadToEndAsync(token);
+        var stderrTask = p.StandardError.ReadToEndAsync(token);
         await p.WaitForExitAsync(token).ConfigureAwait(false);
-        
-        if(redirectionType == RedirectionType.Error)
-            return await p.StandardError.ReadToEndAsync(token).ConfigureAwait(false);
-        
-        return await p.StandardOutput.ReadToEndAsync(token).ConfigureAwait(false);
+
+        string stdout = await stdoutTask.ConfigureAwait(false);
+        string stderr = await stderrTask.ConfigureAwait(false);
+
+        if (redirectionType == RedirectionType.Error && !string.IsNullOrWhiteSpace(textToRedirect))
+            await File.WriteAllTextAsync(textToRedirect, stderr, token).ConfigureAwait(false);
+
+        return stdout;
     }
 }
