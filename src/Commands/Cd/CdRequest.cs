@@ -1,4 +1,4 @@
-﻿using Codecrafters.Shell.Commands.Abstractions;
+﻿using Codecrafters.Shell.Abstractions;
 
 namespace Codecrafters.Shell.Commands.Cd;
 

@@ -1,4 +1,4 @@
-﻿using Codecrafters.Shell.Commands.Abstractions;
+﻿using Codecrafters.Shell.Abstractions;
 
 namespace Codecrafters.Shell.Commands.Echo;
 
@@ -10,4 +10,4 @@ namespace Codecrafters.Shell.Commands.Echo;
 /// This immutable record encapsulates the parameters for the echo command, which outputs the specified
 /// message to the console. If the message is null or empty, the command typically outputs a blank line.
 /// </remarks>
-public sealed record EchoRequest(string? Message) : IRequest;
+public sealed record EchoRequest(string? Message) : IRequest<string>;

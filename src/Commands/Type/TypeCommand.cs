@@ -1,9 +1,9 @@
-﻿using Codecrafters.Shell.Commands.Abstractions;
+﻿using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Services;
 
 namespace Codecrafters.Shell.Commands.Type;
 
-public sealed class TypeCommand(CommandFetcher commandFetcher) : ICommand<TypeRequest>
+public sealed class TypeCommand(CommandFetcher commandFetcher) : ICommand<TypeRequest, string>
 {
     /// <summary>
     /// Resolves the command name as builtin or executable and writes the result.
@@ -11,18 +11,18 @@ public sealed class TypeCommand(CommandFetcher commandFetcher) : ICommand<TypeRe
     /// <param name="request">The command request containing the command name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing command execution.</returns>
-    public async Task ExecuteAsync(TypeRequest request, CancellationToken cancellationToken = default)
+    public async Task<string> ExecuteAsync(TypeRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.CommandName))
         {
             Console.WriteLine("Usage: type <command>");
-            return;
+            return string.Empty;
         }
 
         var foundCommand = typeof(CommandNames).GetFields()
             .FirstOrDefault(f => f.GetValue(null)?.ToString() == request.CommandName);
 
-        string msg = "";
+        string msg;
         if (foundCommand is not null)
         {
             msg = $"{request.CommandName} is a shell builtin";
@@ -35,7 +35,6 @@ public sealed class TypeCommand(CommandFetcher commandFetcher) : ICommand<TypeRe
                 ? $"{request.CommandName}: not found"
                 : $"{request.CommandName} is {fullPath}";
         }
-
-        Console.WriteLine(msg);
+        return $"{msg}\n";
     }
 }

@@ -1,113 +1,92 @@
-﻿using System.Diagnostics;
+﻿using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Commands;
-using Codecrafters.Shell.Commands.Abstractions;
 using Codecrafters.Shell.Commands.Cd;
 using Codecrafters.Shell.Commands.Echo;
+using Codecrafters.Shell.Commands.Exit;
+using Codecrafters.Shell.Commands.External;
 using Codecrafters.Shell.Commands.Pwd;
 using Codecrafters.Shell.Commands.Type;
-using Codecrafters.Shell.Services;
+using Codecrafters.Shell.Extensions;
+using Codecrafters.Shell.Parser;
 using Microsoft.Extensions.Hosting;
 
 namespace Codecrafters.Shell;
 
-internal sealed class CommandHandlerService(
-    IHostApplicationLifetime applicationLifetime,
-    CommandMediator commandMediator,
-    CommandFetcher commandFetcher) : BackgroundService
+public sealed class CommandHandlerService(
+    CommandMediator commandMediator) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
-        {
             try
             {
                 // Wait for user input
                 Console.Write("$ ");
-                string? prompt = Console.ReadLine()?.TrimStart();
+                string? input = Console.ReadLine()?.TrimStart();
 
-                // Build a simple lexer to handle quoted strings and whitespace
-                var lexer = new PromptLexer(prompt);
-                var tokens = lexer.Tokenize().ToList();  
-                
-                if(tokens.Count == 0)
-                    throw new InvalidOperationException("No command entered.");
-                
-                string commandName = tokens.FirstOrDefault() ?? string.Empty;
-                var arguments = tokens.Skip(1).ToList();
-                
-                // Extract the command from the prompt
-                if (string.IsNullOrWhiteSpace(commandName))
-                {
-                    Console.WriteLine($"{prompt}: command not found");
-                    continue;
-                }
-                
+                // Use a prompt lexer to get tokens from the input
+                var lexer = new PromptLexer();
+                var tokens = lexer.Tokenize(input).ToList();
+
+                // Use a prompt parser to get a request from the tokens
+                var parser = new PromptParser();
+                var prompt = parser.Parse(tokens);
+
                 // Handle command
-                switch (commandName)
+                switch (prompt.Command)
                 {
                     case CommandNames.Type:
                     {
-                        if(arguments.Count > 1)
+                        if (prompt.Arguments.Count() == 1)
                         {
-                            Console.WriteLine("Usage: type <command>");
+                            var request = new TypeRequest(prompt.Arguments.First());
+                            await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
                             break;
                         }
-                        var request = new TypeRequest(arguments.FirstOrDefault());
-                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+
+                        Console.WriteLine("type command only accepts one argument");
                         break;
                     }
                     case CommandNames.Echo:
                     {
-                        string joinedArgs = string.Join(" ", arguments);
-                        var request = new EchoRequest(joinedArgs);
-                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                        var request = new EchoRequest(string.Join(" ", prompt.Arguments));
+                        await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
                         break;
                     }
                     case CommandNames.Pwd:
                     {
                         var request = new PwdRequest();
-                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                        await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
                         break;
                     }
                     case CommandNames.Cd:
                     {
-                        string joinedArgs = string.Join(" ", arguments);
-                        if(string.IsNullOrWhiteSpace(joinedArgs))
-                        {
-                            Console.WriteLine("Usage: cd <path>");
-                            break;
-                        }
-                        var request = new CdRequest(joinedArgs);
-                        _ = commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                        var request = new CdRequest(string.Join(" ", prompt.Arguments));
+                        await commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
                     }
                     case CommandNames.Exit:
+                    {
                         await StopAsync(token).ConfigureAwait(false);
-                        applicationLifetime.StopApplication();
+                        var request = new ExitRequest();
+                        await commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
                         break;
+                    }
                     default:
-                        string? filePath = await commandFetcher.FirstOrDefaultInPathAsync(commandName, token)
-                            .ConfigureAwait(false);
-                        if (filePath is null)
-                        {
-                            Console.WriteLine($"{prompt}: command not found");
-                            break;
-                        }
-                        await ExecuteProgramAsync(filePath, arguments, token);
+                    {
+                        var request = new ExternalRequest(prompt.Command, prompt.Arguments);
+                        await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
                         break;
+                    }
                 }
             }
-            catch (Exception e)
+            catch (OperationCanceledException)
             {
-                Console.WriteLine($"Error executing command: {e.Message}");
+                Console.WriteLine("Command execution cancelled.");
             }
-        }
-    }
-
-    private static async Task ExecuteProgramAsync(string filePath, IEnumerable<string>? arguments, CancellationToken token)
-    {
-        var p = Process.Start(Path.GetFileName(filePath), arguments ?? []);
-        await p.WaitForExitAsync(token).ConfigureAwait(false);
-        p.Dispose();
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error executing command: {ex.Message}");
+            }
     }
 }

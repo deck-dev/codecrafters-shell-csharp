@@ -1,4 +1,4 @@
-using Codecrafters.Shell.Commands.Abstractions;
+using Codecrafters.Shell.Extensions;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

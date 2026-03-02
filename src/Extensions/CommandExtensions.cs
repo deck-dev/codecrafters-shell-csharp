@@ -1,7 +1,10 @@
-﻿using System.Reflection;
+using System.Reflection;
+using Codecrafters.Shell.Abstractions;
+using Codecrafters.Shell.Commands.External;
+using Codecrafters.Shell.Parser;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Codecrafters.Shell.Commands.Abstractions;
+namespace Codecrafters.Shell.Extensions;
 
 public static class CommandExtensions
 {
@@ -22,5 +25,15 @@ public static class CommandExtensions
             .AsImplementedInterfaces()
             .WithTransientLifetime()
         );
+    }
+    
+    public static async Task ExecuteWithOutputAsync<TRequest>(this CommandMediator mediator, TRequest request, Prompt prompt, CancellationToken token)
+        where TRequest : IRequest<string>
+    {
+        string content = await mediator.ExecuteAsync<TRequest, string>(request, token).ConfigureAwait(false);
+        if (prompt.HasInputRedirection)
+            await File.WriteAllTextAsync(prompt.InputRedirection!, content, token).ConfigureAwait(false);
+        else if (!string.IsNullOrWhiteSpace(content))
+                Console.Write(content);
     }
 }

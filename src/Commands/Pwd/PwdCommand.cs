@@ -1,12 +1,12 @@
-﻿using Codecrafters.Shell.Commands.Abstractions;
+﻿using Codecrafters.Shell.Abstractions;
 
 namespace Codecrafters.Shell.Commands.Pwd;
 
-public class PwdCommand : ICommand<PwdRequest>
+public class PwdCommand : ICommand<PwdRequest, string>
 {
-    public Task ExecuteAsync(PwdRequest request, CancellationToken token)
+    public Task<string> ExecuteAsync(PwdRequest request, CancellationToken token)
     {
-        Console.WriteLine(Directory.GetCurrentDirectory());
-        return Task.CompletedTask;
+        string curDir = Directory.GetCurrentDirectory();
+        return Task.FromResult($"{curDir}\n");
     }
 }

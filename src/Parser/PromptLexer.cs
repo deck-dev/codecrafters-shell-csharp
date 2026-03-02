@@ -1,25 +1,30 @@
 ﻿using System.Text;
+using Codecrafters.Shell.Parser.Exceptions;
 
-namespace Codecrafters.Shell;
+namespace Codecrafters.Shell.Parser;
 
-public sealed class PromptLexer(string? input)
+public sealed class PromptLexer
 {
     private const char BackSlash = '\\';
     private const char Apostrophe = '\'';
     private const char DoubleQuotes = '"';
+    private const char Redirect = '>';
 
     private readonly StringBuilder _currentToken = new();
-    private readonly List<string> _tokens = [];
-    private int _position;
+    private readonly List<Token> _tokens = [];
+    private int _current;
+    private string _input = string.Empty;
 
-    public IEnumerable<string> Tokenize()
+    public IEnumerable<Token> Tokenize(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))
             return [];
-
+        _input = input;
+        
+        _current = 0;
         _tokens.Clear();
         _currentToken.Clear();
-
+        
         while (!IsAtEnd())
         {
             char currentChar = Advance();
@@ -37,6 +42,18 @@ public sealed class PromptLexer(string? input)
                         break;
                     AddString(Apostrophe);
                     break;
+                case '1':
+                    _currentToken.Append(currentChar);
+                    if (Match(Redirect))
+                    {
+                        _currentToken.Append(currentChar);
+                        AddToken(TokenType.Redirect);
+                    }
+                    break;
+                case Redirect:
+                    _currentToken.Append(currentChar);
+                    AddToken(TokenType.Redirect);
+                    break;
                 case DoubleQuotes:
                     // Next character is also an apostrophe, bypass then
                     if (Match(DoubleQuotes))
@@ -46,16 +63,20 @@ public sealed class PromptLexer(string? input)
                 case ' ':
                 case '\t':
                     SkipWhitespace();
-                    AddToken();
+                    if(_currentToken.Length > 0)
+                        AddToken();
                     break;
                 default:
                     _currentToken.Append(currentChar);
                     break;
             }
         }
-
-        if (!string.IsNullOrWhiteSpace(_currentToken.ToString()))
-            _tokens.Add(_currentToken.ToString());
+        
+        AddToken();
+        
+        // Add EOF token at the end
+        _currentToken.Append("EOF");
+        AddToken(TokenType.Eof);
         return _tokens;
     }
 
@@ -64,7 +85,7 @@ public sealed class PromptLexer(string? input)
         while (true)
         {
             if (IsAtEnd())
-                throw new InvalidOperationException("Unterminated string literal");
+                throw new PromptLexerException("Unterminated string literal");
 
             // Special escape handling for backslash
             if (delimiter == DoubleQuotes && Peek() == BackSlash)
@@ -92,28 +113,29 @@ public sealed class PromptLexer(string? input)
         }
     }
 
-    private void AddToken()
+    private void AddToken(TokenType? type = null)
     {
-        string token = _currentToken.ToString();
-        if (string.IsNullOrWhiteSpace(token))
-            return;
-        _tokens.Add(token);
+        type ??= TokenType.String;
+        string lexeme =  _currentToken.ToString();
+     
+        if(string.IsNullOrWhiteSpace(lexeme))
+            throw new PromptLexerException("Lexeme cannot be empty");
+        
         _currentToken.Clear();
+        _tokens.Add(new Token(type.Value, lexeme));
     }
+    
+    private bool IsAtEnd() =>  _current >= _input.Length;
 
-    private char Advance() => input![_position++];
+    private char Advance() => _input[_current++];
 
-    private char Peek() => IsAtEnd() ? '\0' : input![_position];
-
-    private char PeekNext() => _position + 1 >= input!.Length ? '\0' : input![_position + 1];
+    private char Peek() => IsAtEnd() ? '\0' : _input[_current];
     
     private bool Match(char c)
     {
         if(Peek() != c)
             return false;
-        _position++;
+        _ = Advance();
         return true;
     }
-
-    private bool IsAtEnd() =>  _position >= input!.Length;
 }

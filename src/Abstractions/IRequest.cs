@@ -1,4 +1,4 @@
-﻿namespace Codecrafters.Shell.Commands.Abstractions;
+﻿namespace Codecrafters.Shell.Abstractions;
 
 public interface IRequest;
 

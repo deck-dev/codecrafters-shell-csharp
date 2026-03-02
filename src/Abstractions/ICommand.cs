@@ -1,4 +1,4 @@
-﻿namespace Codecrafters.Shell.Commands.Abstractions;
+﻿namespace Codecrafters.Shell.Abstractions;
 
 public interface ICommand<in TRequest> where TRequest : IRequest
 {

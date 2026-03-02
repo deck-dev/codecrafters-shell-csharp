@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 
-namespace Codecrafters.Shell.Commands.Abstractions;
+namespace Codecrafters.Shell.Abstractions;
 
 public sealed class CommandMediator(IServiceProvider provider)
 {
