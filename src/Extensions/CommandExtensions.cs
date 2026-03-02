@@ -32,7 +32,7 @@ public static class CommandExtensions
     {
         string content = await mediator.ExecuteAsync<TRequest, string>(request, token).ConfigureAwait(false);
         if (prompt.HasInputRedirection)
-            await File.WriteAllTextAsync(prompt.InputRedirection!, content, token).ConfigureAwait(false);
+            await File.WriteAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
         else if (!string.IsNullOrWhiteSpace(content))
                 Console.Write(content);
     }

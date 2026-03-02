@@ -47,12 +47,20 @@ public sealed class PromptLexer
                     if (Match(Redirect))
                     {
                         _currentToken.Append(currentChar);
-                        AddToken(TokenType.Redirect);
+                        AddToken(TokenType.RedirectOutput);
+                    }
+                    break;
+                case '2':
+                    _currentToken.Append(currentChar);
+                    if (Match(Redirect))
+                    {
+                        _currentToken.Append(currentChar);
+                        AddToken(TokenType.RedirectError);
                     }
                     break;
                 case Redirect:
                     _currentToken.Append(currentChar);
-                    AddToken(TokenType.Redirect);
+                    AddToken(TokenType.RedirectOutput);
                     break;
                 case DoubleQuotes:
                     // Next character is also an apostrophe, bypass then

@@ -3,6 +3,7 @@
 public enum TokenType
 {
     String,
-    Redirect,
+    RedirectOutput,
+    RedirectError,
     Eof
 }

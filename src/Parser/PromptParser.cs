@@ -23,24 +23,38 @@ public sealed class PromptParser
             arguments.Add(Previous().Lexeme);
 
         // Input redirection
-        string? inputRedirection = null;
-        if (Match(TokenType.Redirect) && Match(TokenType.String))
-            inputRedirection = Previous().Lexeme;
+        string? textToRedirect = null;
+        var redirectionType = RedirectionType.Output;
+        if (!Match(TokenType.RedirectOutput, TokenType.RedirectError))
+        {
+            return !Match(TokenType.Eof)
+                ? throw new PromptParserException($"Expected end of command but got '{Peek()}'")
+                : new Prompt(commandName, arguments, redirectionType, textToRedirect);
+        }
+        redirectionType = Previous().Type == TokenType.RedirectOutput 
+            ? RedirectionType.Output 
+            : RedirectionType.Error;
         
-        // End of command
-        if (!Match(TokenType.Eof))
-            throw new PromptParserException($"Expected end of command but got '{Peek()}'");
+        if (Match(TokenType.String))
+            textToRedirect = Previous().Lexeme;
 
-        return new Prompt(commandName, arguments, inputRedirection);
+        // End of command
+        return !Match(TokenType.Eof) 
+            ? throw new PromptParserException($"Expected end of command but got '{Peek()}'") 
+            : new Prompt(commandName, arguments, redirectionType, textToRedirect);
     }
 
 
-    private bool Match(TokenType command)
+    private bool Match(params TokenType[] commands)
     {
-        if (Peek() != command)
-            return false;
-        _ = Advance();
-        return true;
+        foreach (var command  in commands)
+        {
+            if (Peek() != command)
+                continue;
+            _ = Advance();
+            return true;
+        }
+        return false;
     }
 
     private Token Previous()
