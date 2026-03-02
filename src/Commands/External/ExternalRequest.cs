@@ -1,5 +1,6 @@
 ﻿using Codecrafters.Shell.Abstractions;
+using Codecrafters.Shell.Parser;
 
 namespace Codecrafters.Shell.Commands.External;
 
-public sealed record ExternalRequest(string CommandName, IEnumerable<string> Arguments) : IRequest<string>;
+public sealed record ExternalRequest(string CommandName, IEnumerable<string> Arguments, RedirectionType RedirectionType) : IRequest<string>;
