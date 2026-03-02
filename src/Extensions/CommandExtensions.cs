@@ -38,11 +38,13 @@ public static class CommandExtensions
 
             if (!isErrorRedirection)
             {
-                await File.WriteAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
-                return;
+                if (!isExternalRequest)
+                {
+                    await File.WriteAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
+                    return;
+                }
             }
-
-            if (!isExternalRequest)
+            else if (!isExternalRequest)
                 await File.WriteAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
         }
 

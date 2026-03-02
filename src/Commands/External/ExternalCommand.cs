@@ -46,8 +46,17 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
         string stdout = await stdoutTask.ConfigureAwait(false);
         string stderr = await stderrTask.ConfigureAwait(false);
 
-        if (redirectionType == RedirectionType.Error && !string.IsNullOrWhiteSpace(textToRedirect))
-            await File.WriteAllTextAsync(textToRedirect, stderr, token).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(textToRedirect))
+        {
+            if (redirectionType == RedirectionType.Error)
+            {
+                await File.WriteAllTextAsync(textToRedirect, stderr, token).ConfigureAwait(false);
+                return stdout;
+            }
+
+            await File.WriteAllTextAsync(textToRedirect, stdout, token).ConfigureAwait(false);
+            return stderr;
+        }
 
         return stdout;
     }
