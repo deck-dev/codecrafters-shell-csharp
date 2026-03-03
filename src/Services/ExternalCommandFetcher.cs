@@ -54,7 +54,7 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
                 
                 string? cmd = await strategy.FirstOrDefaultAsync(filePath, cancellationToken).ConfigureAwait(false);
                 if (cmd is not null)
-                    return cmd;
+                    return Path.GetFileName(cmd);
             }
             catch
             {
