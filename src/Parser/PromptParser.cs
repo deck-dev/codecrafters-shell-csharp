@@ -35,7 +35,7 @@ public sealed class PromptParser
             if (Match(TokenType.String))
                 textToRedirect = Previous().Lexeme;
             
-        } else if (Match(TokenType.AppendOutput))
+        } else if (Match(TokenType.AppendOutput, TokenType.AppendError))
         {
             redirectionIO = Previous().Type == TokenType.AppendOutput 
                 ? RedirectionChannel.Output 

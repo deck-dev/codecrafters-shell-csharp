@@ -61,6 +61,12 @@ public sealed class PromptLexer
                     _currentToken.Append(currentChar);
                     if (Match(Redirect))
                     {
+                        if (Match(Redirect))
+                        {
+                            _currentToken.Append(currentChar);
+                            AddToken(TokenType.AppendError);
+                            break;
+                        }
                         _currentToken.Append(currentChar);
                         AddToken(TokenType.RedirectError);
                     }
