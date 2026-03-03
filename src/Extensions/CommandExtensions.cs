@@ -41,31 +41,20 @@ public static class CommandExtensions
         where TRequest : IRequest<string>
     {
         string content = await mediator.ExecuteAsync<TRequest, string>(request, token).ConfigureAwait(false);
+        
         if (prompt.ShouldBeRedirected)
         {
             bool isErrorRedirection = prompt.RedirectionChannel == RedirectionChannel.Error;
 
+            // Builtins only expose stdout: for 1>/> write output to file; for 2> write empty file (no stderr channel).
+            string fileContent = isErrorRedirection ? string.Empty : content;
+            await WriteToFileAsync(prompt.Target!, fileContent, prompt.Append, token);
+
             if (!isErrorRedirection)
-            {
-                // Builtins only expose stdout, so for 1>/ > we write their output and suppress console printing.
-                if(prompt.Append)
-                    await File.AppendAllTextAsync(prompt.Target!, content, token).ConfigureAwait(false);
-                else
-                    await File.WriteAllTextAsync(prompt.Target!, content, token).ConfigureAwait(false);
                 return;
-            }
-            // Builtins have no stderr channel here, so 2> creates/truncates the file as empty.
-            else
-            {
-                if(prompt.Append)
-                    await File.AppendAllTextAsync(prompt.Target!, string.Empty, token).ConfigureAwait(false);
-                else
-                    await File.WriteAllTextAsync(prompt.Target!, string.Empty, token).ConfigureAwait(false);
-            }
         }
 
-        if (!string.IsNullOrWhiteSpace(content))
-            Console.Write(content);
+        WriteToConsole(content);
     }
     
     /// <summary>
@@ -78,60 +67,33 @@ public static class CommandExtensions
     /// <param name="token">Cancellation token.</param>
     public static async Task ExecuteWithOutputAndErrorRedirectionAsync(this CommandMediator mediator, ExternalRequest request, Prompt prompt, CancellationToken token)
     {
-        ExternalResponse response = await mediator.ExecuteAsync<ExternalRequest, ExternalResponse>(request, token).ConfigureAwait(false);
-        
-        if (prompt.ShouldBeRedirected)
-        {
-            bool isErrorRedirection = prompt.RedirectionChannel == RedirectionChannel.Error;
+        var response = await mediator.ExecuteAsync<ExternalRequest, ExternalResponse>(request, token).ConfigureAwait(false);
 
-            if (!isErrorRedirection)
-            {
-                // Redirect stdout to file (1> or >)
-                if (!string.IsNullOrWhiteSpace(response.OutputText))
-                {
-                    if (prompt.Append)
-                        await File.AppendAllTextAsync(prompt.Target!, response.OutputText, token).ConfigureAwait(false);
-                    else
-                        await File.WriteAllTextAsync(prompt.Target!, response.OutputText, token).ConfigureAwait(false);
-                }
-                else if (!prompt.Append)
-                {
-                    // Truncate file even if there's no output
-                    await File.WriteAllTextAsync(prompt.Target!, string.Empty, token).ConfigureAwait(false);
-                }
-                
-                // Write stderr to console
-                if (!string.IsNullOrWhiteSpace(response.ErrorText))
-                    Console.Write(response.ErrorText);
-            }
-            else
-            {
-                // Redirect stderr to file (2>)
-                if (!string.IsNullOrWhiteSpace(response.ErrorText))
-                {
-                    if (prompt.Append)
-                        await File.AppendAllTextAsync(prompt.Target!, response.ErrorText, token).ConfigureAwait(false);
-                    else
-                        await File.WriteAllTextAsync(prompt.Target!, response.ErrorText, token).ConfigureAwait(false);
-                }
-                else if (!prompt.Append)
-                {
-                    // Truncate file even if there's no error output
-                    await File.WriteAllTextAsync(prompt.Target!, string.Empty, token).ConfigureAwait(false);
-                }
-                
-                // Write stdout to console
-                if (!string.IsNullOrWhiteSpace(response.OutputText))
-                    Console.Write(response.OutputText);
-            }
-        }
+        bool isErrorRedirection = prompt is { ShouldBeRedirected: true, RedirectionChannel: RedirectionChannel.Error };
+        bool isOutputRedirection = prompt.ShouldBeRedirected && !isErrorRedirection;
+
+        string redirected = isOutputRedirection ? response.OutputText : response.ErrorText;
+        string passthrough = isOutputRedirection ? response.ErrorText : response.OutputText;
+
+        if (prompt.ShouldBeRedirected)
+            await WriteToFileAsync(prompt.Target!, redirected, prompt.Append, token);
+
+        WriteToConsole(prompt.ShouldBeRedirected ? passthrough : response.OutputText);
+        if (!prompt.ShouldBeRedirected)
+            WriteToConsole(response.ErrorText);
+    }
+
+    private static async Task WriteToFileAsync(string path, string content, bool append, CancellationToken ct)
+    {
+        if (append)
+            await File.AppendAllTextAsync(path, content, ct).ConfigureAwait(false);
         else
-        {
-            // No redirection - write both stdout and stderr to console
-            if (!string.IsNullOrWhiteSpace(response.OutputText))
-                Console.Write(response.OutputText);
-            if (!string.IsNullOrWhiteSpace(response.ErrorText))
-                Console.Write(response.ErrorText);
-        }
+            await File.WriteAllTextAsync(path, content, ct).ConfigureAwait(false);
+    }
+
+    private static void WriteToConsole(string content)
+    {
+        if (!string.IsNullOrWhiteSpace(content))
+            Console.Write(content);
     }
 }

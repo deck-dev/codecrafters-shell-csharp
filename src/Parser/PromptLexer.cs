@@ -9,7 +9,7 @@ public sealed class PromptLexer
     private const char BackSlash = '\\';
     private const char Apostrophe = '\'';
     private const char DoubleQuotes = '"';
-    private const char Redirect = '>';
+    private const char Greater = '>';
 
     private readonly StringBuilder _currentToken = new();
     private readonly List<Token> _tokens = [];
@@ -35,7 +35,8 @@ public sealed class PromptLexer
                     // Next character is escaped, add it directly
                     if (IsAtEnd())
                         throw new InvalidOperationException("Trailing backslash in input");
-                    _currentToken.Append(Advance());
+                    _ = Advance();
+                    Append();
                     break;
                 case Apostrophe:
                     // Next character is also an apostrophe, bypass then
@@ -44,42 +45,25 @@ public sealed class PromptLexer
                     AddString(Apostrophe);
                     break;
                 case '1':
-                    _currentToken.Append(currentChar);
-                    if (Match(Redirect))
+                    if (Match(Greater))
                     {
-                        if (Match(Redirect))
-                        {
-                            _currentToken.Append(currentChar);
-                            AddToken(TokenType.AppendOutput);
-                            break;
-                        }
-                        _currentToken.Append(currentChar);
-                        AddToken(TokenType.RedirectOutput);
+                        Append();
+                        Redirection(TokenType.RedirectOutput, TokenType.AppendOutput);
                     }
+                    else
+                        Append();
                     break;
                 case '2':
-                    _currentToken.Append(currentChar);
-                    if (Match(Redirect))
+                    if (Match(Greater))
                     {
-                        if (Match(Redirect))
-                        {
-                            _currentToken.Append(currentChar);
-                            AddToken(TokenType.AppendError);
-                            break;
-                        }
-                        _currentToken.Append(currentChar);
-                        AddToken(TokenType.RedirectError);
+                        Append();
+                        Redirection(TokenType.RedirectError, TokenType.AppendError);
                     }
+                    else
+                        Append();
                     break;
-                case Redirect:
-                    _currentToken.Append(currentChar);
-                    if (Match(Redirect))
-                    {
-                        _currentToken.Append(currentChar);
-                        AddToken(TokenType.AppendOutput);
-                        break;
-                    }
-                    AddToken(TokenType.RedirectOutput);
+                case Greater:
+                    Redirection(TokenType.RedirectOutput, TokenType.AppendOutput);
                     break;
                 case DoubleQuotes:
                     // Next character is also an apostrophe, bypass then
@@ -94,7 +78,7 @@ public sealed class PromptLexer
                         AddToken();
                     break;
                 default:
-                    _currentToken.Append(currentChar);
+                    Append();
                     break;
             }
         }
@@ -102,7 +86,6 @@ public sealed class PromptLexer
         AddToken();
         
         // Add EOF token at the end
-        _currentToken.Append("EOF");
         AddToken(TokenType.Eof);
         return _tokens;
     }
@@ -119,14 +102,16 @@ public sealed class PromptLexer
             {
                 if (Match(BackSlash) || Match(DoubleQuotes))
                 {
-                    _currentToken.Append(Advance());
+                    _ = Advance();
+                    Append();
                     continue;
                 }
             }
 
             if (Match(delimiter) && !Match(delimiter))
                 break;
-            _currentToken.Append(Advance());
+            _ = Advance();
+            Append();
         }
     }
 
@@ -144,15 +129,20 @@ public sealed class PromptLexer
     {
         type ??= TokenType.String;
         string lexeme =  _currentToken.ToString();
-     
+
+        if (type == TokenType.Eof)
+            lexeme = "EOF";
+        
         if(string.IsNullOrWhiteSpace(lexeme))
             throw new PromptLexerException("Lexeme cannot be empty");
         
         _currentToken.Clear();
         _tokens.Add(new Token(type.Value, lexeme));
     }
+
+    private void Append() => _currentToken.Append(_input[_current-1]);
     
-    private bool IsAtEnd() =>  _current >= _input.Length;
+    private bool IsAtEnd() => _current >= _input.Length;
 
     private char Advance() => _input[_current++];
 
@@ -164,5 +154,20 @@ public sealed class PromptLexer
             return false;
         _ = Advance();
         return true;
+    }
+
+    private void Redirection(TokenType singleRedirectType, TokenType doubleRedirectType)
+    {
+        Append();
+        if (!Match(Greater))
+        {
+            // Single redirect operator (>, 1>, or 2>)
+            AddToken(singleRedirectType);
+            return;
+        }
+        
+        // Double redirect operator (>>, 1>>, or 2>>)
+        Append();
+        AddToken(doubleRedirectType);
     }
 }
