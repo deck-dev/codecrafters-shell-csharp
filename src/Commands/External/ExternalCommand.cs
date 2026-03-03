@@ -1,4 +1,3 @@
-// File documentation: part of the Codecrafters.Shell implementation.
 using System.Diagnostics;
 using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Parser;
@@ -6,7 +5,7 @@ using Codecrafters.Shell.Services;
 
 namespace Codecrafters.Shell.Commands.External;
 
-public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<ExternalRequest, string>
+public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<ExternalRequest, ExternalResponse>
 {
     /// <summary>
     /// Executes an external program resolved from PATH and returns the stream content that should remain visible on the shell.
@@ -14,20 +13,23 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
     /// <param name="request">The command name, arguments and optional redirection metadata.</param>
     /// <param name="token">Cancellation token for process execution.</param>
     /// <returns>The output content that should be printed to console by the caller.</returns>
-    public async Task<string> ExecuteAsync(ExternalRequest request, CancellationToken token)
+    public async Task<ExternalResponse> ExecuteAsync(ExternalRequest request, CancellationToken token)
     {
         string? fileName = await commandFetcher.FirstOrDefaultInPathAsync(request.CommandName, token)
             .ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(fileName))
-            return await ExecuteProgramAsync(fileName, request.Arguments, request.RedirectionChannel, token);
+        {
+            (string output, string error) = await ExecuteProgramAsync(fileName, request.Arguments, request.RedirectionChannel, token);
+            return new ExternalResponse(output, error);
+        }
         Console.WriteLine($"{request.CommandName}: command not found");
-        return string.Empty;
+        return new ExternalResponse(string.Empty, string.Empty);
     }
     
     /// <summary>
     /// Runs the external executable, captures both streams, applies redirection when requested, and returns printable content.
     /// </summary>
-    private static async Task<string> ExecuteProgramAsync(
+    private static async Task<(string, string)> ExecuteProgramAsync(
         string fileName,
         IEnumerable<string>? arguments,
         RedirectionChannel redirectionChannel,
@@ -55,6 +57,6 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
         string stdout = await stdoutTask.ConfigureAwait(false);
         string stderr = await stderrTask.ConfigureAwait(false);
 
-        return redirectionChannel == RedirectionChannel.Output ? stdout : stderr;
+        return (stdout, stderr);
     }
 }

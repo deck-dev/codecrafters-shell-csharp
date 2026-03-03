@@ -1,4 +1,7 @@
 // File documentation: part of the Codecrafters.Shell implementation.
+
+using Codecrafters.Shell.Commands.External;
+using Codecrafters.Shell.Parser;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Codecrafters.Shell.Abstractions;

@@ -41,7 +41,7 @@ public sealed class CommandHandlerService(
                         if (prompt.Arguments.Count() == 1)
                         {
                             var request = new TypeRequest(prompt.Arguments.First());
-                            await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
+                            await commandMediator.ExecuteWithOutputRedirectionAsync(request, prompt, token).ConfigureAwait(false);
                             break;
                         }
 
@@ -51,13 +51,13 @@ public sealed class CommandHandlerService(
                     case CommandNames.Echo:
                     {
                         var request = new EchoRequest(string.Join(" ", prompt.Arguments));
-                        await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
+                        await commandMediator.ExecuteWithOutputRedirectionAsync(request, prompt, token).ConfigureAwait(false);
                         break;
                     }
                     case CommandNames.Pwd:
                     {
                         var request = new PwdRequest();
-                        await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
+                        await commandMediator.ExecuteWithOutputRedirectionAsync(request, prompt, token).ConfigureAwait(false);
                         break;
                     }
                     case CommandNames.Cd:
@@ -75,8 +75,8 @@ public sealed class CommandHandlerService(
                     }
                     default:
                     {
-                        var request = new ExternalRequest(prompt.Command, prompt.Arguments, prompt.RedirectionChannel, prompt.Target);
-                        await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
+                        var request = new ExternalRequest(prompt.Command, prompt.Arguments, prompt.RedirectionChannel);
+                        await commandMediator.ExecuteWithOutputAndErrorRedirectionAsync(request, prompt, token).ConfigureAwait(false);
                         break;
                     }
                 }

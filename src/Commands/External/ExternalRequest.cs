@@ -7,4 +7,4 @@ namespace Codecrafters.Shell.Commands.External;
 public sealed record ExternalRequest(
     string CommandName,
     IEnumerable<string> Arguments,
-    RedirectionChannel RedirectionChannel) : IRequest<string>;
+    RedirectionChannel RedirectionChannel) : IRequest<ExternalResponse>;
