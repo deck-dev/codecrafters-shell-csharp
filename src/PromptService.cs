@@ -1,4 +1,6 @@
 // File documentation: part of the Codecrafters.Shell implementation.
+
+using System.Text;
 using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Commands;
 using Codecrafters.Shell.Commands.Cd;
@@ -13,7 +15,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Codecrafters.Shell;
 
-public sealed class CommandHandlerService(
+public sealed class PromptService(
     CommandMediator commandMediator) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken token)
@@ -23,7 +25,7 @@ public sealed class CommandHandlerService(
             {
                 // Wait for user input
                 Console.Write("$ ");
-                string? input = Console.ReadLine()?.TrimStart();
+                string input = ReadInput();
 
                 // Use a prompt lexer to get tokens from the input
                 var lexer = new PromptLexer();
@@ -89,5 +91,70 @@ public sealed class CommandHandlerService(
             {
                 Console.WriteLine($"Error executing command: {ex.Message}");
             }
+    }
+
+    /// <summary>
+    /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
+    /// intercepting special keys before they reach the input buffer.
+    /// <para>
+    /// <b>Tab</b> triggers autocompletion against the known builtin command names.
+    /// If the current input is a unique prefix of a command, the input is replaced
+    /// with the full command name followed by a space.
+    /// </para>
+    /// <para>
+    /// <b>Backspace</b> removes the last character from the current input.
+    /// </para>
+    /// <para>
+    /// <b>Enter</b> finalizes the input and returns the trimmed result.
+    /// </para>
+    /// </summary>
+    /// <returns>The complete user input line, trimmed of leading whitespace.</returns>
+    private static string ReadInput()
+    {
+        var input = new StringBuilder();
+
+        while (true)
+        {
+            var keyInfo = Console.ReadKey(intercept: true);
+
+            switch (keyInfo.Key)
+            {
+                case ConsoleKey.Enter:
+                    Console.WriteLine();
+                    return input.ToString().TrimStart();
+
+                case ConsoleKey.Backspace:
+                    if (input.Length > 0)
+                    {
+                        input.Remove(input.Length - 1, 1);
+                        Console.Write("\b \b");
+                    }
+                    break;
+
+                case ConsoleKey.Tab:
+                    string partial = input.ToString();
+                    string[] builtins = [CommandNames.Type, CommandNames.Echo, CommandNames.Pwd, CommandNames.Cd, CommandNames.Exit];
+                    string? match = builtins.FirstOrDefault(name => name.StartsWith(partial, StringComparison.OrdinalIgnoreCase));
+
+                    if (!string.IsNullOrWhiteSpace(match))
+                    {
+                        // Erase current input from console, replace with completed command
+                        Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
+                        input.Clear();
+                        input.Append(match);
+                        input.Append(' ');
+                        Console.Write(input);
+                    }
+                    break;
+
+                default:
+                    if (keyInfo.KeyChar != '\0')
+                    {
+                        input.Append(keyInfo.KeyChar);
+                        Console.Write(keyInfo.KeyChar);
+                    }
+                    break;
+            }
+        }
     }
 }

@@ -19,7 +19,7 @@ internal static class Program
             {
                 services.AddSingleton<FileStrategyFactory>();
                 services.AddSingleton<CommandFetcher>();
-                services.AddHostedService<CommandHandlerService>();
+                services.AddHostedService<PromptService>();
                 services.RegisterCommands(typeof(Program).Assembly);
             });
         var host = hostBuilder.Build();
