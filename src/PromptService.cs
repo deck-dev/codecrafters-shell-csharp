@@ -145,6 +145,10 @@ public sealed class PromptService(
                         input.Append(' ');
                         Console.Write(input);
                     }
+                    else
+                    {
+                        Console.Write('\x07'); // Bell character to indicate no match
+                    }
                     break;
 
                 default:
