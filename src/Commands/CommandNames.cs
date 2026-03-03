@@ -8,4 +8,13 @@ public static class CommandNames
     public const string Pwd = "pwd";
     public const string Cd = "cd";
     public const string Exit = "exit";
+
+    public static IEnumerable<string> List()
+    {
+        yield return Type;
+        yield return Echo;
+        yield return Pwd;
+        yield return Cd;
+        yield return Exit;
+    }
 }

@@ -13,7 +13,7 @@ public sealed class InputReader(ExternalCommandFetcher fetcher)
     /// <summary>
     /// All known builtin command names used for Tab autocompletion.
     /// </summary>
-    private static readonly string[] Builtins = Enum.GetNames(typeof(CommandNames));
+    private static readonly string[] Builtins = CommandNames.List().ToArray();
 
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
@@ -39,25 +39,33 @@ public sealed class InputReader(ExternalCommandFetcher fetcher)
 
         while (true)
         {
-            var keyInfo = Console.ReadKey(intercept: true);
-
-            switch (keyInfo.Key)
+            try
             {
-                case ConsoleKey.Enter:
-                    Console.WriteLine();
-                    return input.ToString().TrimStart();
+                var keyInfo = Console.ReadKey(intercept: true);
 
-                case ConsoleKey.Backspace:
-                    HandleBackspace(input);
-                    break;
+                switch (keyInfo.Key)
+                {
+                    case ConsoleKey.Enter:
+                        Console.WriteLine();
+                        return input.ToString().TrimStart();
 
-                case ConsoleKey.Tab:
-                    HandleTab(input);
-                    break;
+                    case ConsoleKey.Backspace:
+                        HandleBackspace(input);
+                        break;
 
-                default:
-                    HandleCharacter(input, keyInfo);
-                    break;
+                    case ConsoleKey.Tab:
+                        HandleTab(input);
+                        break;
+
+                    default:
+                        HandleCharacter(input, keyInfo);
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                throw;
             }
         }
     }
