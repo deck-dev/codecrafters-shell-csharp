@@ -4,7 +4,7 @@ using Codecrafters.Shell.Services;
 
 namespace Codecrafters.Shell.Commands.Type;
 
-public sealed class TypeCommand(CommandFetcher commandFetcher) : ICommand<TypeRequest, string>
+public sealed class TypeCommand(ExternalCommandFetcher externalCommandFetcher) : ICommand<TypeRequest, string>
 {
     /// <summary>
     /// Resolves the command name as builtin or executable and writes the result.
@@ -30,7 +30,7 @@ public sealed class TypeCommand(CommandFetcher commandFetcher) : ICommand<TypeRe
         }
         else
         {
-            string? fullPath = await commandFetcher.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken)
+            string? fullPath = await externalCommandFetcher.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken)
                 .ConfigureAwait(false);
             msg = string.IsNullOrWhiteSpace(fullPath)
                 ? $"{request.CommandName}: not found"

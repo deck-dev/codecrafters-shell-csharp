@@ -5,7 +5,7 @@ using Codecrafters.Shell.Services;
 
 namespace Codecrafters.Shell.Commands.External;
 
-public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<ExternalRequest, ExternalResponse>
+public sealed class ExternalCommand(ExternalCommandFetcher externalCommandFetcher) : ICommand<ExternalRequest, ExternalResponse>
 {
     /// <summary>
     /// Executes an external program resolved from PATH and returns the stream content that should remain visible on the shell.
@@ -15,7 +15,7 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
     /// <returns>The output content that should be printed to console by the caller.</returns>
     public async Task<ExternalResponse> ExecuteAsync(ExternalRequest request, CancellationToken token)
     {
-        string? fileName = await commandFetcher.FirstOrDefaultInPathAsync(request.CommandName, token)
+        string? fileName = await externalCommandFetcher.FirstOrDefaultInPathAsync(request.CommandName, token)
             .ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(fileName))
         {
