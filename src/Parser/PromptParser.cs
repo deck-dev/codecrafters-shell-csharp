@@ -25,24 +25,30 @@ public sealed class PromptParser
 
         // Input redirection
         string? textToRedirect = null;
-        var redirectionType = RedirectionType.Output;
-        if (!Match(TokenType.RedirectOutput, TokenType.RedirectError))
+        var redirectionIO = RedirectionIO.Output;
+        bool append = false;
+        if (Match(TokenType.RedirectOutput, TokenType.RedirectError))
         {
-            return !Match(TokenType.Eof)
-                ? throw new PromptParserException($"Expected end of command but got '{Peek()}'")
-                : new Prompt(commandName, arguments, redirectionType, textToRedirect);
+            redirectionIO = Previous().Type == TokenType.RedirectOutput 
+                ? RedirectionIO.Output 
+                : RedirectionIO.Error;
+            if (Match(TokenType.String))
+                textToRedirect = Previous().Lexeme;
+            
+        } else if (Match(TokenType.AppendOutput))
+        {
+            redirectionIO = Previous().Type == TokenType.AppendOutput 
+                ? RedirectionIO.Output 
+                : RedirectionIO.Error;
+            append = true;
+            if (Match(TokenType.String))
+                textToRedirect = Previous().Lexeme;
         }
-        redirectionType = Previous().Type == TokenType.RedirectOutput 
-            ? RedirectionType.Output 
-            : RedirectionType.Error;
         
-        if (Match(TokenType.String))
-            textToRedirect = Previous().Lexeme;
-
         // End of command
         return !Match(TokenType.Eof) 
             ? throw new PromptParserException($"Expected end of command but got '{Peek()}'") 
-            : new Prompt(commandName, arguments, redirectionType, textToRedirect);
+            : new Prompt(commandName, arguments, redirectionIO, textToRedirect, append);
     }
 
 

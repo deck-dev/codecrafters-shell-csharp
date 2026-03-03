@@ -75,7 +75,7 @@ public sealed class CommandHandlerService(
                     }
                     default:
                     {
-                        var request = new ExternalRequest(prompt.Command, prompt.Arguments, prompt.RedirectionType, prompt.TextToRedirect);
+                        var request = new ExternalRequest(prompt.Command, prompt.Arguments, prompt.RedirectionIo, prompt.TextToRedirect);
                         await commandMediator.ExecuteWithOutputAsync(request, prompt, token).ConfigureAwait(false);
                         break;
                     }

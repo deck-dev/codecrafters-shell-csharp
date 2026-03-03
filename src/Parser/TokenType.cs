@@ -6,5 +6,6 @@ public enum TokenType
     String,
     RedirectOutput,
     RedirectError,
-    Eof
+    Eof,
+    AppendOutput
 }

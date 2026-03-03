@@ -42,7 +42,7 @@ public static class CommandExtensions
         string content = await mediator.ExecuteAsync<TRequest, string>(request, token).ConfigureAwait(false);
         if (prompt.HasInputRedirection)
         {
-            bool isErrorRedirection = prompt.RedirectionType == RedirectionType.Error;
+            bool isErrorRedirection = prompt.RedirectionIo == RedirectionIO.Error;
             bool isExternalRequest = request is ExternalRequest;
 
             if (!isErrorRedirection)
@@ -50,13 +50,21 @@ public static class CommandExtensions
                 // Builtins only expose stdout, so for 1>/ > we write their output and suppress console printing.
                 if (!isExternalRequest)
                 {
-                    await File.WriteAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
+                    if(prompt.Append)
+                        await File.AppendAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
+                    else
+                        await File.WriteAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
                     return;
                 }
             }
             // Builtins have no stderr channel here, so 2> creates/truncates the file as empty.
             else if (!isExternalRequest)
-                await File.WriteAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
+            {
+                if(prompt.Append)
+                    await File.AppendAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
+                else
+                    await File.WriteAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(content))

@@ -61,6 +61,12 @@ public sealed class PromptLexer
                     break;
                 case Redirect:
                     _currentToken.Append(currentChar);
+                    if (Match(Redirect))
+                    {
+                        _currentToken.Append(currentChar);
+                        AddToken(TokenType.AppendOutput);
+                        break;
+                    }
                     AddToken(TokenType.RedirectOutput);
                     break;
                 case DoubleQuotes:
