@@ -40,9 +40,9 @@ public static class CommandExtensions
         where TRequest : IRequest<string>
     {
         string content = await mediator.ExecuteAsync<TRequest, string>(request, token).ConfigureAwait(false);
-        if (prompt.HasInputRedirection)
+        if (prompt.ShouldBeRedirected)
         {
-            bool isErrorRedirection = prompt.RedirectionIo == RedirectionIO.Error;
+            bool isErrorRedirection = prompt.RedirectionChannel == RedirectionChannel.Error;
             bool isExternalRequest = request is ExternalRequest;
 
             if (!isErrorRedirection)
@@ -51,9 +51,9 @@ public static class CommandExtensions
                 if (!isExternalRequest)
                 {
                     if(prompt.Append)
-                        await File.AppendAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
+                        await File.AppendAllTextAsync(prompt.Target!, content, token).ConfigureAwait(false);
                     else
-                        await File.WriteAllTextAsync(prompt.TextToRedirect!, content, token).ConfigureAwait(false);
+                        await File.WriteAllTextAsync(prompt.Target!, content, token).ConfigureAwait(false);
                     return;
                 }
             }
@@ -61,9 +61,9 @@ public static class CommandExtensions
             else if (!isExternalRequest)
             {
                 if(prompt.Append)
-                    await File.AppendAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
+                    await File.AppendAllTextAsync(prompt.Target!, string.Empty, token).ConfigureAwait(false);
                 else
-                    await File.WriteAllTextAsync(prompt.TextToRedirect!, string.Empty, token).ConfigureAwait(false);
+                    await File.WriteAllTextAsync(prompt.Target!, string.Empty, token).ConfigureAwait(false);
             }
         }
 

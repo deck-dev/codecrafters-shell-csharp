@@ -25,21 +25,21 @@ public sealed class PromptParser
 
         // Input redirection
         string? textToRedirect = null;
-        var redirectionIO = RedirectionIO.Output;
+        var redirectionIO = RedirectionChannel.Output;
         bool append = false;
         if (Match(TokenType.RedirectOutput, TokenType.RedirectError))
         {
             redirectionIO = Previous().Type == TokenType.RedirectOutput 
-                ? RedirectionIO.Output 
-                : RedirectionIO.Error;
+                ? RedirectionChannel.Output 
+                : RedirectionChannel.Error;
             if (Match(TokenType.String))
                 textToRedirect = Previous().Lexeme;
             
         } else if (Match(TokenType.AppendOutput))
         {
             redirectionIO = Previous().Type == TokenType.AppendOutput 
-                ? RedirectionIO.Output 
-                : RedirectionIO.Error;
+                ? RedirectionChannel.Output 
+                : RedirectionChannel.Error;
             append = true;
             if (Match(TokenType.String))
                 textToRedirect = Previous().Lexeme;

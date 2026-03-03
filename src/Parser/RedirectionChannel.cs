@@ -1,6 +1,6 @@
 ﻿namespace Codecrafters.Shell.Parser;
 
-public enum RedirectionIO
+public enum RedirectionChannel
 {
     Output,
     Error

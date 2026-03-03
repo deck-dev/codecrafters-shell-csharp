@@ -19,7 +19,7 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
         string? fileName = await commandFetcher.FirstOrDefaultInPathAsync(request.CommandName, token)
             .ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(fileName))
-            return await ExecuteProgramAsync(fileName, request.Arguments, request.RedirectionIo, request.TextToRedirect, token);
+            return await ExecuteProgramAsync(fileName, request.Arguments, request.RedirectionChannel, token);
         Console.WriteLine($"{request.CommandName}: command not found");
         return string.Empty;
     }
@@ -30,8 +30,7 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
     private static async Task<string> ExecuteProgramAsync(
         string fileName,
         IEnumerable<string>? arguments,
-        RedirectionIO redirectionIo,
-        string? textToRedirect,
+        RedirectionChannel redirectionChannel,
         CancellationToken token)
     {
         string executableName = Path.GetFileName(fileName);
@@ -56,20 +55,6 @@ public sealed class ExternalCommand(CommandFetcher commandFetcher) : ICommand<Ex
         string stdout = await stdoutTask.ConfigureAwait(false);
         string stderr = await stderrTask.ConfigureAwait(false);
 
-        if (!string.IsNullOrWhiteSpace(textToRedirect))
-        {
-            // 2>: write stderr to file and keep stdout visible in terminal.
-            if (redirectionIo == RedirectionIO.Error)
-            {
-                await File.WriteAllTextAsync(textToRedirect, stderr, token).ConfigureAwait(false);
-                return stdout;
-            }
-
-            // 1>/ >: write stdout to file and keep stderr visible in terminal.
-            await File.WriteAllTextAsync(textToRedirect, stdout, token).ConfigureAwait(false);
-            return stderr;
-        }
-
-        return stdout;
+        return redirectionChannel == RedirectionChannel.Output ? stdout : stderr;
     }
 }
