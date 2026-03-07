@@ -97,13 +97,14 @@ public sealed class PromptInputReader(
             case firstTab:
                 
                 // Fetch all the commands that start with the current input, both builtin and external.
-                string? cmd = await builtinCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-                if(string.IsNullOrWhiteSpace(cmd))
-                    cmd = await externalCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);               
-                if(string.IsNullOrWhiteSpace(cmd))
-                    RingBell();
-                else
-                    WriteCompleteCommand(cmd);
+                // string? cmd = await builtinCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+                // if(string.IsNullOrWhiteSpace(cmd))
+                //     cmd = await externalCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);               
+                // if(string.IsNullOrWhiteSpace(cmd))
+                //     RingBell();
+                // else
+                //     WriteCompleteCommand(cmd);
+                RingBell();
                 _tabState = secondTab;
                 break;
             // Second consecutive tab, perform autocompletion.
