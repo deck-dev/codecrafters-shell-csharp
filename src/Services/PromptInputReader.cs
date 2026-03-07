@@ -106,7 +106,13 @@ public sealed class PromptInputReader(
         
         string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Order().ToArray();
         if (allMatches.Length != 0)
+        {
+            // Show all commands that match the current input, separated by two spaces.
             AutoComplete(input, allMatches);
+            // Display a new prompt with the original command prefix
+            Console.WriteLine();
+            Console.Write("$ " + partial);
+        }
         else
             Console.Write('\x07');
     }
@@ -140,7 +146,6 @@ public sealed class PromptInputReader(
             input.Append(command);
             input.Append("  ");
         }
-        input.Append(' ');
         Console.Write(input.ToString().Trim());
     }
 }
