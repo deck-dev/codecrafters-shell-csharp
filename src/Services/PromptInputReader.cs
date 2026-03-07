@@ -138,7 +138,7 @@ public sealed class PromptInputReader(
         foreach (string command in commands)
         {
             input.Append(command);
-            input.Append('  ');
+            input.Append("  ");
         }
         input.Append(' ');
         Console.Write(input.ToString().Trim());
