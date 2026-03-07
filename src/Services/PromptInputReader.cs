@@ -103,13 +103,7 @@ public sealed class PromptInputReader(
                 if(string.IsNullOrWhiteSpace(cmd))
                     RingBell();
                 else
-                {
-                    Console.Clear();
-                    input.Clear();
-                    input.Append(cmd);
-                    input.Append(' ');
-                    Console.WriteLine(input.ToString());
-                }
+                    WriteCompleteCommand(cmd);
                 _tabState = secondTab;
                 break;
             // Second consecutive tab, perform autocompletion.
@@ -141,6 +135,21 @@ public sealed class PromptInputReader(
         return;
 
         void RingBell() => Console.Write('\x07');
+
+        void WriteCompleteCommand(string cmd)
+        {
+            // Erase the current input by writing backspaces over each character,
+            // then overwrite with spaces and backspace again to clear the line.
+            int length = input.Length;
+            Console.Write(new string('\b', length));
+            Console.Write(new string(' ', length));
+            Console.Write(new string('\b', length));
+
+            input.Clear();
+            input.Append(cmd);
+            input.Append(' ');
+            Console.Write(input.ToString());
+        }
     }
 
     /// <summary>
