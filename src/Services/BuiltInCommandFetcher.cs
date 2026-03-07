@@ -8,14 +8,15 @@ public sealed class BuiltInCommandFetcher
     /// All known builtin command names used for Tab autocompletion.
     /// </summary>
     private static readonly string[] Builtins = CommandNames.List().ToArray();
-    
+
     /// <summary>
     /// Returns the first builtin command name that starts with <paramref name="partial"/>,
     /// or <see langword="null"/> when no builtin matches.
     /// </summary>
     /// <param name="partial">The user input so far.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The matched builtin name, or <see langword="null"/>.</returns>
-    private static Task<string?> FirstThatStartsWithAsync(string partial)
+    public Task<string?> FirstThatStartsWithAsync(string partial, CancellationToken cancellationToken = default)
     {
         string? result = Builtins.FirstOrDefault(name =>
             name.StartsWith(partial, StringComparison.Ordinal));

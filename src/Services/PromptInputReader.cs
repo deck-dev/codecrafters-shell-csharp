@@ -88,19 +88,31 @@ public sealed class PromptInputReader(
     /// <param name="cancellationToken">The cancellation token.</param>
     private async Task HandleTabAsync(StringBuilder input, CancellationToken cancellationToken = default)
     {
+        string partial = input.ToString();
         const int firstTab = 0;
         const int secondTab = 1;
         switch (_tabState)
         {
             // First tab, set the flag and emit a bell to indicate we're in autocompletion mode.
             case firstTab:
-                RingBell();
+                
+                // Fetch all the commands that start with the current input, both builtin and external.
+                string? cmd = await builtinCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+                if(string.IsNullOrWhiteSpace(cmd))
+                    cmd = await externalCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);               
+                if(string.IsNullOrWhiteSpace(cmd))
+                    RingBell();
+                else
+                {
+                    input.Clear();
+                    input.Append(cmd);
+                    input.Append(' ');
+                    Console.WriteLine(input.ToString());
+                }
                 _tabState = secondTab;
                 break;
             // Second consecutive tab, perform autocompletion.
             case secondTab:
-                string partial = input.ToString();
-
                 // Fetch all the commands that start with the current input, both builtin and external.
                 var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
                 var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
