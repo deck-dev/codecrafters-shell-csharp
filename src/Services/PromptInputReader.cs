@@ -104,6 +104,7 @@ public sealed class PromptInputReader(
                     RingBell();
                 else
                 {
+                    Console.Clear();
                     input.Clear();
                     input.Append(cmd);
                     input.Append(' ');
