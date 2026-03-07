@@ -11,7 +11,7 @@ public sealed class PromptInputReader(
     BuiltInCommandFetcher builtinCmdFetcher,
     ExternalCommandFetcher externalCmdFetcher)
 {
-    private bool _consecutiveTab = false;
+    private int _tabState;
 
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
@@ -52,16 +52,6 @@ public sealed class PromptInputReader(
                         break;
 
                     case ConsoleKey.Tab:
-                        // First tab, set the flag and emit a bell to indicate we're in autocompletion mode.
-                        if (!_consecutiveTab)
-                        {
-                            _consecutiveTab = true;
-                            Console.Write('\x07');
-                            break;
-                        }
-
-                        // Second consecutive tab, perform autocompletion.
-                        _consecutiveTab = false;
                         await HandleTabAsync(input, cancellationToken);
                         break;
 
@@ -98,23 +88,46 @@ public sealed class PromptInputReader(
     /// <param name="cancellationToken">The cancellation token.</param>
     private async Task HandleTabAsync(StringBuilder input, CancellationToken cancellationToken = default)
     {
-        string partial = input.ToString();
-
-        // Fetch all the commands that start with the current input, both builtin and external.
-        var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-        var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-        
-        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Order().ToArray();
-        if (allMatches.Length != 0)
+        const int firstTab = 0;
+        const int secondTab = 1;
+        switch (_tabState)
         {
-            // Show all commands that match the current input, separated by two spaces.
-            AutoComplete(input, allMatches);
-            // Display a new prompt with the original command prefix
-            Console.WriteLine();
-            Console.Write("$ " + partial);
+            // First tab, set the flag and emit a bell to indicate we're in autocompletion mode.
+            case firstTab:
+                RingBell();
+                _tabState = secondTab;
+                break;
+            // Second consecutive tab, perform autocompletion.
+            case secondTab:
+                string partial = input.ToString();
+
+                // Fetch all the commands that start with the current input, both builtin and external.
+                var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+                var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+        
+                string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Order().ToArray();
+                if (allMatches.Length != 0)
+                {
+                    // Show all commands that match the current input, separated by two spaces.
+                    Console.WriteLine();
+                    DisplayCommands(allMatches);
+                    
+                    // Display a new prompt with the original command prefix
+                    Console.WriteLine();
+                    Console.Write("$ ");
+                    input.Clear();
+                    input.Append(partial);
+                    Console.Write(input.ToString());
+                    _tabState = firstTab;
+                }
+                else
+                    RingBell();
+                break;
         }
-        else
-            Console.Write('\x07');
+
+        return;
+
+        void RingBell() => Console.Write('\x07');
     }
 
     /// <summary>
@@ -134,19 +147,16 @@ public sealed class PromptInputReader(
     /// <summary>
     /// Replaces the current console input with the completed command followed by a space.
     /// </summary>
-    /// <param name="input">The current input buffer — cleared and replaced.</param>
     /// <param name="commands">The list of fully completed command names.</param>
-    private static void AutoComplete(StringBuilder input, params string[] commands)
+    private static void DisplayCommands(params string[] commands)
     {
-        // Erase current input from console
-        Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
-        input.Clear();
+        var sb = new StringBuilder();
         foreach (string command in commands)
         {
-            input.Append(command);
-            input.Append("  ");
+            sb.Append(command);
+            sb.Append("  ");
         }
-        Console.Write(input.ToString().Trim());
+        Console.Write(sb.ToString().Trim());
     }
 }
 
