@@ -104,7 +104,7 @@ public sealed class PromptInputReader(
         var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
         var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
         
-        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).ToArray();
+        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Order().ToArray();
         if (allMatches.Length != 0)
             AutoComplete(input, allMatches);
         else
