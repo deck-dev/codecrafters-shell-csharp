@@ -141,7 +141,7 @@ public sealed class PromptInputReader(
             input.Append(' ');
         }
         input.Append(' ');
-        Console.Write(input);
+        Console.Write(input.ToString().Trim());
     }
 }
 
