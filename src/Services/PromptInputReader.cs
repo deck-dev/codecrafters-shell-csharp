@@ -1,6 +1,5 @@
 ﻿// File documentation: part of the Codecrafters.Shell implementation.
 using System.Text;
-using Codecrafters.Shell.Commands;
 
 namespace Codecrafters.Shell.Services;
 
@@ -8,12 +7,11 @@ namespace Codecrafters.Shell.Services;
 /// Reads user input from the console character-by-character, providing
 /// real-time Tab autocompletion for both builtin and external commands.
 /// </summary>
-public sealed class InputReader(ExternalCommandFetcher fetcher)
+public sealed class PromptInputReader(
+    BuiltInCommandFetcher builtinCmdFetcher,
+    ExternalCommandFetcher externalCmdFetcher)
 {
-    /// <summary>
-    /// All known builtin command names used for Tab autocompletion.
-    /// </summary>
-    private static readonly string[] Builtins = CommandNames.List().ToArray();
+    private bool _consecutiveTab = false;
 
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
@@ -33,7 +31,7 @@ public sealed class InputReader(ExternalCommandFetcher fetcher)
     /// </para>
     /// </summary>
     /// <returns>The complete user input line, trimmed of leading whitespace.</returns>
-    public string Read()
+    public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
     {
         var input = new StringBuilder();
 
@@ -54,7 +52,17 @@ public sealed class InputReader(ExternalCommandFetcher fetcher)
                         break;
 
                     case ConsoleKey.Tab:
-                        HandleTab(input);
+                        // First tab, set the flag and emit a bell to indicate we're in autocompletion mode.
+                        if (!_consecutiveTab)
+                        {
+                            _consecutiveTab = true;
+                            Console.Write('\x07');
+                            break;
+                        }
+
+                        // Second consecutive tab, perform autocompletion.
+                        _consecutiveTab = false;
+                        await HandleTabAsync(input, cancellationToken);
                         break;
 
                     default:
@@ -87,15 +95,18 @@ public sealed class InputReader(ExternalCommandFetcher fetcher)
     /// then external commands in <c>PATH</c>. Emits a bell when no match is found.
     /// </summary>
     /// <param name="input">The current input buffer.</param>
-    private void HandleTab(StringBuilder input)
+    /// <param name="cancellationToken">The cancellation token.</param>
+    private async Task HandleTabAsync(StringBuilder input, CancellationToken cancellationToken = default)
     {
         string partial = input.ToString();
 
-        string? match = FindBuiltinMatch(partial)
-                        ?? fetcher.FirstThatStartsWithInPathAsync(partial).GetAwaiter().GetResult();
-
-        if (!string.IsNullOrWhiteSpace(match))
-            AutoComplete(input, match);
+        // Fetch all the commands that start with the current input, both builtin and external.
+        var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+        var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+        
+        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).ToArray();
+        if (allMatches.Length != 0)
+            AutoComplete(input, allMatches);
         else
             Console.Write('\x07');
     }
@@ -113,29 +124,22 @@ public sealed class InputReader(ExternalCommandFetcher fetcher)
         input.Append(keyInfo.KeyChar);
         Console.Write(keyInfo.KeyChar);
     }
-
-    /// <summary>
-    /// Returns the first builtin command name that starts with <paramref name="partial"/>,
-    /// or <see langword="null"/> when no builtin matches.
-    /// </summary>
-    /// <param name="partial">The user input so far.</param>
-    /// <returns>The matched builtin name, or <see langword="null"/>.</returns>
-    private static string? FindBuiltinMatch(string partial)
-    {
-        return Builtins.FirstOrDefault(name => name.StartsWith(partial, StringComparison.Ordinal));
-    }
-
+    
     /// <summary>
     /// Replaces the current console input with the completed command followed by a space.
     /// </summary>
     /// <param name="input">The current input buffer — cleared and replaced.</param>
-    /// <param name="command">The fully completed command name.</param>
-    private static void AutoComplete(StringBuilder input, string command)
+    /// <param name="commands">The list of fully completed command names.</param>
+    private static void AutoComplete(StringBuilder input, params string[] commands)
     {
         // Erase current input from console
         Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
         input.Clear();
-        input.Append(command);
+        foreach (string command in commands)
+        {
+            input.Append(command);
+            input.Append(' ');
+        }
         input.Append(' ');
         Console.Write(input);
     }

@@ -18,8 +18,9 @@ internal static class Program
             .ConfigureServices(services =>
             {
                 services.AddSingleton<FileStrategyFactory>();
+                services.AddSingleton<BuiltInCommandFetcher>();
                 services.AddSingleton<ExternalCommandFetcher>();
-                services.AddSingleton<InputReader>();
+                services.AddSingleton<PromptInputReader>();
                 services.AddHostedService<PromptService>();
                 services.RegisterCommands(typeof(Program).Assembly);
             });

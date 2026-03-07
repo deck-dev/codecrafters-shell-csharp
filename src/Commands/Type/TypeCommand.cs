@@ -30,7 +30,7 @@ public sealed class TypeCommand(ExternalCommandFetcher externalCommandFetcher) :
         }
         else
         {
-            string? fullPath = await externalCommandFetcher.FirstOrDefaultInPathAsync(request.CommandName, cancellationToken)
+            string? fullPath = await externalCommandFetcher.FirstThatMatchAsync(request.CommandName, cancellationToken)
                 .ConfigureAwait(false);
             msg = string.IsNullOrWhiteSpace(fullPath)
                 ? $"{request.CommandName}: not found"

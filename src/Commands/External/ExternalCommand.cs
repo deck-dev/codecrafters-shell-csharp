@@ -15,7 +15,7 @@ public sealed class ExternalCommand(ExternalCommandFetcher externalCommandFetche
     /// <returns>The output content that should be printed to console by the caller.</returns>
     public async Task<ExternalResponse> ExecuteAsync(ExternalRequest request, CancellationToken token)
     {
-        string? fileName = await externalCommandFetcher.FirstOrDefaultInPathAsync(request.CommandName, token)
+        string? fileName = await externalCommandFetcher.FirstThatMatchAsync(request.CommandName, token)
             .ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(fileName))
         {

@@ -16,7 +16,7 @@ using Microsoft.Extensions.Hosting;
 namespace Codecrafters.Shell;
 
 public sealed class PromptService(
-    InputReader inputReader,
+    PromptInputReader promptInputReader,
     CommandMediator commandMediator) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken token)
@@ -26,7 +26,7 @@ public sealed class PromptService(
             {
                 // Wait for user input
                 Console.Write("$ ");
-                string input = inputReader.Read();
+                string input = await promptInputReader.ReadAsync(token);
 
                 // Use a prompt lexer to get tokens from the input
                 var lexer = new PromptLexer();
