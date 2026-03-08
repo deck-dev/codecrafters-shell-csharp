@@ -64,9 +64,12 @@ public sealed class ArgumentCompletion(
                 ConsoleUtils.RingBell();
                 lastKey = ConsoleKey.None;
                 break;
-            default:
+            case 1:
                  lastKey = AutoCompleteArgument(input, prompt, entries.First());
                  break;
+            default:
+                lastKey = HandleDoubleTab(input, prompt, lastKey, names);
+                break;
         }
         
         var response = new ArgumentCompletionResponse(lastKey);
