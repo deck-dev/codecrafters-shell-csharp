@@ -28,7 +28,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         _newEntryDisposable = NewEntry.Subscribe(new HistoryEntryObserver(this));
     }
 
-    public void PopulateHistory()
+    public void LoadHistory()
     {
         string? filename = EnvironmentUtils.FirstOrDefault("HISTFILE");
         if (string.IsNullOrWhiteSpace(filename))
@@ -52,6 +52,22 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         }
     }
 
+    public void SaveHistory()
+    {
+        string? filename = EnvironmentUtils.FirstOrDefault("HISTFILE");
+        if (string.IsNullOrWhiteSpace(filename))
+            return;
+
+        try
+        {
+            File.WriteAllLines(filename, _entries.Select(e => e.Stringify()));
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("Cannot write HISTFILE: " + e.Message);
+        }
+    }
+    
     /// <inheritdoc />
     public void Publish(HistoryEntry entry)
     {

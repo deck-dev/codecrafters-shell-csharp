@@ -17,7 +17,7 @@ public sealed class App(
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken token)
     {
-        commandHistory.PopulateHistory();
+        commandHistory.LoadHistory();
         
         while (!token.IsCancellationRequested)
             try
@@ -30,7 +30,10 @@ public sealed class App(
 
                 bool shouldExit = await pipelineExecutor.ExecuteAsync(prompt, token);
                 if (shouldExit)
+                {
+                    commandHistory.SaveHistory();
                     return;
+                }
             }
             catch (OperationCanceledException)
             {
