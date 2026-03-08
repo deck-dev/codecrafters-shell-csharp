@@ -57,6 +57,11 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
     public IObservable<HistoryEntry>? NewEntry { get; }
 
     /// <summary>
+    /// Length of the history, i.e. the total number of entries that have been published.
+    /// </summary>
+    public int Length => _entries.Count;
+
+    /// <summary>
     ///     Internal observer that forwards each emitted <see cref="HistoryEntry" />
     ///     to <see cref="CommandHistory.Publish" /> for persistence.
     /// </summary>

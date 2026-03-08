@@ -5,6 +5,8 @@ namespace Codecrafters.Shell.Command.Commands;
 
 public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
 {
+    private int _lastAppendEntryNumber = -1;
+    
     public string CommandName => "history";
 
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
@@ -54,7 +56,11 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
             return false;
         
         string fileName = command.Arguments[index + 1];
-        string[] rows = history.GetLastEntries().Select(entry => entry.Stringify()).ToArray();
+
+        var entries = history.GetLastEntries(history.Length - _lastAppendEntryNumber).ToArray();
+        _lastAppendEntryNumber = Math.Max(_lastAppendEntryNumber, entries.LastOrDefault()?.Number ?? -1);
+        
+        string[] rows = entries.Select(entry => entry.Stringify()).ToArray();
         File.AppendAllLines(fileName, rows);
         return true;
     }
