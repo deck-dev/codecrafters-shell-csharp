@@ -129,7 +129,7 @@ public sealed class ArgumentCompletion(
         // Remove the partial argument from the end of the input buffer.
         input.Remove(input.Length - prompt.Length, prompt.Length);
 
-        string name = entry.Name;
+        string name = Path.GetRelativePath(Directory.GetCurrentDirectory(), entry.FullName);
         bool isDirectory = entry is DirectoryInfo;
         string suffix = isDirectory ? Path.DirectorySeparatorChar.ToString() : " ";
 
