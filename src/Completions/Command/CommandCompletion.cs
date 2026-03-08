@@ -72,8 +72,6 @@ public sealed class CommandCompletion(
                 lastKey = AutoCompleteCommand(input, allMatches.First());
                 break;
             default:
-                if (lastKey != ConsoleKey.Tab)
-                    ConsoleUtils.RingBell();
                 lastKey = HandleDoubleTab(input, prompt, lastKey, allMatches);
                 break;
         }
@@ -99,7 +97,10 @@ public sealed class CommandCompletion(
     private static ConsoleKey HandleDoubleTab(StringBuilder input, string partial, ConsoleKey lastKey, string[] commands)
     {
         if (lastKey != ConsoleKey.Tab)
+        {
+            ConsoleUtils.RingBell();
             return ConsoleKey.None;
+        }
 
         // Show all commands that match the current input, separated by two spaces.
         Console.WriteLine();

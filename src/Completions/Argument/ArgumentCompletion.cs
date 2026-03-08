@@ -94,7 +94,10 @@ public sealed class ArgumentCompletion(
     private static ConsoleKey HandleDoubleTab(StringBuilder input, string partial, ConsoleKey lastKey, string[] arguments)
     {
         if (lastKey != ConsoleKey.Tab)
+        {
+            ConsoleUtils.RingBell();
             return ConsoleKey.None;
+        }
 
         // Show all Arguments that match the current input, separated by two spaces.
         Console.WriteLine();
