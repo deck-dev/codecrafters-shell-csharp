@@ -14,7 +14,7 @@ public sealed class FileFetcher
         string filePrefix = Path.GetFileName(prompt);
 
         string[] filenames = Directory.Exists(searchDir)
-            ? Directory.GetFiles(searchDir, $"{filePrefix}*")
+            ? Directory.GetFileSystemEntries(searchDir, $"{filePrefix}*")
             : [];
         return filenames
             .Select(f => Path.GetRelativePath(currentDir, f))
