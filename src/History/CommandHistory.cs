@@ -35,7 +35,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         _entries.Enqueue(entry);
     }
 
-    public HistoryEntry? Previous()
+    public HistoryEntry? Next()
     {
         if (--_currentIndex <= 0)
             _currentIndex = 0;
@@ -45,7 +45,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
             : _entries.ElementAt(_currentIndex);
     }
     
-    public HistoryEntry? Next()
+    public HistoryEntry? Previous()
     {
         if (++_currentIndex >= _entries.Count - 1)
             _currentIndex = _entries.Count - 1;
