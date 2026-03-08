@@ -10,9 +10,9 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
-        int numEntries = -1;
-        _ = command.Arguments.Count != 0 && int.TryParse(command.Arguments.First(), out numEntries);
-
+        string? numPar = command.Arguments.FirstOrDefault(x => int.TryParse(x, out _));
+        int numEntries = numPar is not null ? int.Parse(numPar) : -1;
+        
         if (command.Arguments.Any(arg => arg.Equals("-r")))
             return Task.FromResult(new CommandOutput());
         
