@@ -1,10 +1,14 @@
-// File documentation: part of the Codecrafters.Shell implementation.
-
 using System.Text;
 using Codecrafters.Shell.Parser.Exceptions;
 
 namespace Codecrafters.Shell.Parser;
 
+/// <summary>
+///     Scans a raw input string and produces a flat sequence of <see cref="Token" />s.
+///     Handles backslash escapes, single-quoted and double-quoted strings,
+///     redirection operators (<c>&gt;</c>, <c>&gt;&gt;</c>, <c>2&gt;</c>, <c>2&gt;&gt;</c>),
+///     the pipe operator (<c>|</c>), and whitespace-delimited words.
+/// </summary>
 public sealed class PromptLexer
 {
     private const char BackSlash = '\\';
@@ -18,6 +22,18 @@ public sealed class PromptLexer
     private int _current;
     private string _input = string.Empty;
 
+    /// <summary>
+    ///     Tokenises the given <paramref name="input" /> string.
+    /// </summary>
+    /// <param name="input">The raw shell input line.</param>
+    /// <returns>
+    ///     An ordered sequence of <see cref="Token" />s ending with a
+    ///     <see cref="TokenType.Eof" /> sentinel.
+    ///     Returns an empty sequence when <paramref name="input" /> is null or whitespace.
+    /// </returns>
+    /// <exception cref="PromptLexerException">
+    ///     Thrown on unterminated string literals or empty lexemes.
+    /// </exception>
     public IEnumerable<Token> Tokenize(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))

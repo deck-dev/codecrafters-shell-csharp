@@ -8,8 +8,10 @@ namespace Codecrafters.Shell.Commands.Echo;
 /// </summary>
 public sealed class EchoShellCommand : IShellCommand, IBuiltInCommand
 {
+    /// <inheritdoc />
     public string CommandName => "echo";
 
+    /// <inheritdoc />
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
         string message = pipedInput ?? string.Join(" ", command.Arguments);

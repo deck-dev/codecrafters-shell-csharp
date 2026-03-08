@@ -10,8 +10,10 @@ namespace Codecrafters.Shell.Commands.Exit;
 /// </summary>
 public sealed class ExitShellCommand(IHostApplicationLifetime lifetime) : IShellCommand, IBuiltInCommand
 {
+    /// <inheritdoc />
     public string CommandName => "exit";
 
+    /// <inheritdoc />
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
         lifetime.StopApplication();

@@ -10,6 +10,7 @@ namespace Codecrafters.Shell.Commands.External;
 /// </summary>
 public sealed class ExternalShellCommand(ExternalCommandFetcher externalCommandFetcher) : IShellCommand
 {
+    /// <inheritdoc />
     public async Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
         string? fileName = await externalCommandFetcher

@@ -1,6 +1,4 @@
-﻿// File documentation: part of the Codecrafters.Shell implementation.
-
-using System.Text;
+﻿using System.Text;
 using Codecrafters.Shell.Completions;
 
 namespace Codecrafters.Shell.Services;

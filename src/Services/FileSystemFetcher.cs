@@ -1,5 +1,9 @@
 ﻿namespace Codecrafters.Shell.Services;
 
+/// <summary>
+///     Searches the file system for entries matching a partial path.
+///     Used by argument tab-completion to suggest files and directories.
+/// </summary>
 public sealed class FileSystemFetcher
 {
     /// <summary>

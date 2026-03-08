@@ -7,8 +7,10 @@ namespace Codecrafters.Shell.Commands.Pwd;
 /// </summary>
 public sealed class PwdShellCommand : IShellCommand, IBuiltInCommand
 {
+    /// <inheritdoc />
     public string CommandName => "pwd";
 
+    /// <inheritdoc />
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
         string curDir = Directory.GetCurrentDirectory();

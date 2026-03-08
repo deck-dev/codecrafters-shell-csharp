@@ -1,4 +1,4 @@
-﻿﻿using Codecrafters.Shell.Commands;
+﻿using Codecrafters.Shell.Commands;
 using Codecrafters.Shell.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -6,8 +6,8 @@ namespace Codecrafters.Shell.Services;
 
 /// <summary>
 ///     Provides builtin command name lookups for Tab autocompletion.
-///     Uses <see cref="IServiceProvider"/> to lazily resolve
-///     <see cref="IShellCommand"/> instances, avoiding a circular dependency
+///     Uses <see cref="IServiceProvider" /> to lazily resolve
+///     <see cref="IShellCommand" /> instances, avoiding a circular dependency
 ///     at construction time.
 /// </summary>
 public sealed class BuiltInCommandFetcher(IServiceProvider serviceProvider)

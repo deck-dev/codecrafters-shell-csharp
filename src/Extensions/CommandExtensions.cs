@@ -1,5 +1,3 @@
-// File documentation: part of the Codecrafters.Shell implementation.
-
 using System.Reflection;
 using Codecrafters.Shell.Commands;
 using Codecrafters.Shell.Completions;
@@ -8,6 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Codecrafters.Shell.Extensions;
 
+/// <summary>
+///     DI registration helpers and <see cref="IShellCommand" /> extension methods.
+/// </summary>
 public static class CommandExtensions
 {
     /// <summary>
@@ -34,7 +35,13 @@ public static class CommandExtensions
         services.AddSingleton<CommandCompletion>();
         services.AddSingleton<ArgumentCompletion>();
     }
-    
+
+    /// <summary>
+    ///     Extracts the command names from all <see cref="IBuiltInCommand" />
+    ///     implementations in the given collection.
+    /// </summary>
+    /// <param name="commands">The registered shell commands.</param>
+    /// <returns>The command names of every built-in handler.</returns>
     public static IEnumerable<string> GetBuiltInCommandNames(this IEnumerable<IShellCommand> commands)
     {
         return commands

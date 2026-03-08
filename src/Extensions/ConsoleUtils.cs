@@ -2,6 +2,10 @@
 
 namespace System;
 
+/// <summary>
+///     Console helper methods for the interactive shell (bell, prompt redraw,
+///     key mapping, and line clearing).
+/// </summary>
 public static class ConsoleUtils
 {
     /// <summary>
@@ -13,9 +17,10 @@ public static class ConsoleUtils
     }
 
     /// <summary>
-    ///     Display a new prompt with the complete input as it was before.
+    ///     Prints a new <c>$ </c> prompt followed by the user's current input,
+    ///     used after double-tab to redisplay the command line.
     /// </summary>
-    /// <param name="prompt"></param>
+    /// <param name="prompt">The current input text to display after the <c>$ </c> prefix.</param>
     public static void WritePrompt(string prompt)
     {
         Console.WriteLine();

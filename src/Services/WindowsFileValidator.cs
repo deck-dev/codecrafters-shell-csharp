@@ -1,11 +1,13 @@
-// File documentation: part of the Codecrafters.Shell implementation.
-
 namespace Codecrafters.Shell.Services;
 
-// <inheritdoc/>
+/// <summary>
+///     Windows-specific file validator. Checks that the file has a recognized
+///     executable extension (<c>.exe</c>, <c>.cmd</c>, <c>.bat</c>, <c>.com</c>)
+///     and exists on disk.
+/// </summary>
 internal class WindowsFileValidator : IFileValidator
 {
-    // <inheritdoc/>
+    /// <inheritdoc />
     public Task<string?> ValidateAsync(string filePath, CancellationToken cancellationToken = default)
     {
         // In Windows, we can execute files with .exe, .cmd, .bat, .com extensions.

@@ -1,7 +1,11 @@
-// File documentation: part of the Codecrafters.Shell implementation.
-
 namespace Codecrafters.Shell.Services;
 
+/// <summary>
+///     Locates external executables by searching the directories listed in the
+///     <c>PATH</c> environment variable. Supports exact-name lookup
+///     (<see cref="FirstThatMatchAsync" />) and prefix-based search
+///     (<see cref="WhereStartsWithAsync" />) for tab-completion.
+/// </summary>
 public sealed class ExternalCommandFetcher(FileValidatorFactory factory)
 {
     private const string PathEnvVariable = "PATH";

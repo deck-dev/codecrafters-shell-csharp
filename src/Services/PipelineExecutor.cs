@@ -8,15 +8,15 @@ namespace Codecrafters.Shell.Services;
 /// <summary>
 ///     Executes a parsed <see cref="Prompt" /> as a pipeline of commands.
 ///     <para>
-///     <b>Single command:</b> delegates to the resolved <see cref="IShellCommand" />
-///     and writes output via <see cref="OutputWriter" />.
+///         <b>Single command:</b> delegates to the resolved <see cref="IShellCommand" />
+///         and writes output via <see cref="OutputWriter" />.
 ///     </para>
 ///     <para>
-///     <b>Multi-command pipeline:</b> starts all external processes concurrently,
-///     wiring each process's stdout stream directly into the next process's stdin
-///     stream. This allows long-running producers (e.g. <c>tail -f</c>) to stream
-///     data into consumers (e.g. <c>head -n 5</c>) without buffering.
-///     Built-in commands in a pipeline are still handled via string capture.
+///         <b>Multi-command pipeline:</b> starts all external processes concurrently,
+///         wiring each process's stdout stream directly into the next process's stdin
+///         stream. This allows long-running producers (e.g. <c>tail -f</c>) to stream
+///         data into consumers (e.g. <c>head -n 5</c>) without buffering.
+///         Built-in commands in a pipeline are still handled via string capture.
 ///     </para>
 /// </summary>
 public sealed class PipelineExecutor(
@@ -131,11 +131,24 @@ public sealed class PipelineExecutor(
                                 .CopyToAsync(cur.StandardInput.BaseStream, token)
                                 .ConfigureAwait(false);
                         }
-                        catch (IOException) { /* broken pipe — downstream exited */ }
-                        catch (ObjectDisposedException) { /* process already disposed */ }
+                        catch (IOException)
+                        {
+                            /* broken pipe — downstream exited */
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                            /* process already disposed */
+                        }
                         finally
                         {
-                            try { cur.StandardInput.Close(); } catch { /* ignore */ }
+                            try
+                            {
+                                cur.StandardInput.Close();
+                            }
+                            catch
+                            {
+                                /* ignore */
+                            }
                         }
                     }, token));
                 }
@@ -157,7 +170,7 @@ public sealed class PipelineExecutor(
             }
 
             // The last command must be an external process at this point.
-            if (previousProcess is null) 
+            if (previousProcess is null)
                 return false;
             var lastCommand = prompt.Commands[^1];
 
@@ -172,8 +185,14 @@ public sealed class PipelineExecutor(
                 string stdout = await stdoutTask.ConfigureAwait(false);
                 string stderr = await stderrTask.ConfigureAwait(false);
 
-                try { await Task.WhenAll(copyTasks).ConfigureAwait(false); }
-                catch { /* broken pipe / disposed — expected */ }
+                try
+                {
+                    await Task.WhenAll(copyTasks).ConfigureAwait(false);
+                }
+                catch
+                {
+                    /* broken pipe / disposed — expected */
+                }
 
                 var output = new CommandOutput(stdout, stderr);
                 await outputWriter.WriteAsync(output, lastCommand, token).ConfigureAwait(false);
@@ -190,10 +209,32 @@ public sealed class PipelineExecutor(
 
                 await previousProcess.WaitForExitAsync(token).ConfigureAwait(false);
 
-                try { await stdoutCopy.ConfigureAwait(false); } catch { /* ignore */ }
-                try { await stderrCopy.ConfigureAwait(false); } catch { /* ignore */ }
-                try { await Task.WhenAll(copyTasks).ConfigureAwait(false); }
-                catch { /* broken pipe / disposed — expected */ }
+                try
+                {
+                    await stdoutCopy.ConfigureAwait(false);
+                }
+                catch
+                {
+                    /* ignore */
+                }
+
+                try
+                {
+                    await stderrCopy.ConfigureAwait(false);
+                }
+                catch
+                {
+                    /* ignore */
+                }
+
+                try
+                {
+                    await Task.WhenAll(copyTasks).ConfigureAwait(false);
+                }
+                catch
+                {
+                    /* broken pipe / disposed — expected */
+                }
             }
 
             return false;
@@ -208,7 +249,11 @@ public sealed class PipelineExecutor(
                     if (!p.HasExited)
                         p.Kill();
                 }
-                catch { /* ignore */ }
+                catch
+                {
+                    /* ignore */
+                }
+
                 p.Dispose();
             }
         }

@@ -8,8 +8,10 @@ namespace Codecrafters.Shell.Commands.Cd;
 /// </summary>
 public sealed class CdShellCommand : IShellCommand, IBuiltInCommand
 {
+    /// <inheritdoc />
     public string CommandName => "cd";
 
+    /// <inheritdoc />
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
         string path = string.Join(" ", command.Arguments);

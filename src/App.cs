@@ -1,5 +1,3 @@
-// File documentation: part of the Codecrafters.Shell implementation.
-
 using Codecrafters.Shell.Parser;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.Hosting;
@@ -14,10 +12,10 @@ public sealed class App(
     PromptInputReader promptInputReader,
     PipelineExecutor pipelineExecutor) : BackgroundService
 {
+    /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
-        {
             try
             {
                 Console.Write("$ ");
@@ -38,6 +36,5 @@ public sealed class App(
             {
                 Console.WriteLine($"Error executing command: {ex.Message}");
             }
-        }
     }
 }
