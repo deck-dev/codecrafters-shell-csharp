@@ -10,12 +10,13 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
-        if(!int.TryParse(command.Arguments.FirstOrDefault(), out int numEntries))
+        int numEntries = 0;
+        if (command.Arguments.Count != 0 && !int.TryParse(command.Arguments.First(), out numEntries))
             throw new ShellCommandException("Invalid number of arguments. Usage: history <numEntries>");
         
         string result = string.Join(
             Environment.NewLine,
-            history.Entries.TakeLast(numEntries).Select((entry, i) =>
+            history.GetLastEntries(numEntries).Select((entry, i) =>
             {
                 string args = entry.Arguments != null ? " " + string.Join(" ", entry.Arguments) : "";
                 string row = $"   {i + 1 + numEntries} {entry.CommandName}{args}";
