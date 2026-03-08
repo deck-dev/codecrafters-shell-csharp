@@ -14,6 +14,10 @@ public sealed class FileFetcher
         string[] filenames = Directory.Exists(searchDir)
             ? Directory.GetFiles(searchDir, $"{filePrefix}*")
             : [];
-        return filenames.Select(Path.GetFileName).Where(f => !string.IsNullOrWhiteSpace(f)).ToArray()!;
+        string currentDir = Directory.GetCurrentDirectory();
+        return filenames
+            .Select(f => Path.GetRelativePath(currentDir, f))
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .ToArray();
     }
 }
