@@ -11,7 +11,7 @@ public sealed class PromptInputReader(
     BuiltInCommandFetcher builtinCmdFetcher,
     ExternalCommandFetcher externalCmdFetcher)
 {
-    private ConsoleKey _lastKey;
+    private ConsoleKey? _lastKey;
     
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
@@ -38,6 +38,7 @@ public sealed class PromptInputReader(
             try
             {
                 var keyInfo = Console.ReadKey(intercept: true);
+                ConsoleKey? lastKey = null;
                 
                 // Char read loop
                 switch (keyInfo.Key)
@@ -51,13 +52,7 @@ public sealed class PromptInputReader(
                         break;
 
                     case ConsoleKey.Tab:
-                        bool handled = await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
-                        if (handled)
-                        {
-                            // Skip updating _lastKey to Tab if we handled the Tab key,
-                            // so that a subsequent Tab press will be treated as a double-Tab for displaying candidates.
-                            continue;
-                        }
+                        lastKey = await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
                         break;
 
                     default:
@@ -66,7 +61,7 @@ public sealed class PromptInputReader(
                 }
                 
                 // Keep track of the last key pressed for Tab single/double detection.
-                _lastKey = keyInfo.Key;
+                _lastKey = lastKey ?? keyInfo.Key;
             }
             catch (Exception e)
             {
@@ -103,7 +98,7 @@ public sealed class PromptInputReader(
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cancellationToken">External cancellation token.</param>
-    private async Task<bool> HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
+    private async Task<ConsoleKey?> HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
     {
         string partial = input.ToString();
         var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
@@ -114,27 +109,26 @@ public sealed class PromptInputReader(
         {
             case 0:
                 RingBell();
-                return true;
+                return null;
             case 1:
                 HandleSingleTab(input, allMatches[0]);
-                return true;
+                return null;
             default:
                 if(_lastKey != ConsoleKey.Tab)
                     RingBell();
-                bool handled = HandleDoubleTab(input, partial, allMatches);
-                return handled;
+                return HandleDoubleTab(input, partial, allMatches);
         }
     }
 
     /// <summary>
     /// Single-tab behavior: replaces the current input with the matched command
-    /// followed by a trailing space via <see cref="WriteCompleteCommand"/>.
+    /// followed by a trailing space via <see cref="AutoCompleteCommand"/>.
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="command">The fully matched command name.</param>
     private void HandleSingleTab(StringBuilder input, string command)
     {
-        WriteCompleteCommand(input, command);
+        AutoCompleteCommand(input, command);
     }
 
     /// <summary>
@@ -147,10 +141,10 @@ public sealed class PromptInputReader(
     /// <param name="input">The current input buffer.</param>
     /// <param name="partial">The text typed so far (prefix to match).</param>
     /// <param name="commands">The sorted array of all matching command names.</param>
-    private bool HandleDoubleTab(StringBuilder input, string partial, string[] commands)
+    private ConsoleKey? HandleDoubleTab(StringBuilder input, string partial, string[] commands)
     {
         if(_lastKey != ConsoleKey.Tab)
-            return false;
+            return null;
         
         // Show all commands that match the current input, separated by two spaces.
         Console.WriteLine();
@@ -165,9 +159,9 @@ public sealed class PromptInputReader(
         
         // Update _lastKey to the current Tab key so that if the user presses Tab again
         if(Enum.TryParse<ConsoleKey>(char.ToUpper(partial.LastOrDefault()).ToString(), out var key))
-            _lastKey = key;
+            return key;
 
-        return true;
+        return null;
     }
 
     /// <summary>
@@ -181,7 +175,7 @@ public sealed class PromptInputReader(
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cmd">The fully matched command name.</param>
-    private static void WriteCompleteCommand(StringBuilder input, string cmd)
+    private static void AutoCompleteCommand(StringBuilder input, string cmd)
     {
         // Erase current input from console
         Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
