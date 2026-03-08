@@ -31,7 +31,7 @@ public sealed class FileStrategyFactory
             PlatformID.Win32S or PlatformID.Win32Windows or PlatformID.Win32NT or PlatformID.WinCE =>
                 new WindowsFileStrategy(),
             PlatformID.Unix or PlatformID.MacOSX => new UnixFileStrategy(),
-            PlatformID.Xbox or PlatformID.Other => throw new NotImplementedException(nameof(id)),
+            PlatformID.Xbox or PlatformID.Other => throw new ArgumentException($"'{id}' not supported.", nameof(id)),
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
     }
