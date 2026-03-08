@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using Codecrafters.Shell.Extensions;
 
 namespace Codecrafters.Shell.History;
 
@@ -25,6 +26,30 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
     {
         NewEntry = new HistoryEntryObservable();
         _newEntryDisposable = NewEntry.Subscribe(new HistoryEntryObserver(this));
+    }
+
+    public void PopulateHistory()
+    {
+        string? filename = EnvironmentUtils.FirstOrDefault("HISTFILE");
+        if (string.IsNullOrWhiteSpace(filename))
+            return;
+
+        try
+        {
+            string[] lines = File.ReadAllLines(filename);
+            foreach (string line in lines)
+            {
+                string[] parts = line.Split(' ');
+                if (parts.Length <= 0)
+                    continue;
+                var entry = new HistoryEntry(parts.First(), parts.Skip(1));
+                Publish(entry);
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("Cannot read HISTFILE: " + e.Message);
+        }
     }
 
     /// <inheritdoc />

@@ -1,3 +1,4 @@
+using Codecrafters.Shell.History;
 using Codecrafters.Shell.Parser;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.Hosting;
@@ -9,12 +10,15 @@ namespace Codecrafters.Shell;
 ///     prompt → read → lex → parse → execute pipeline → repeat.
 /// </summary>
 public sealed class App(
+    CommandHistory commandHistory,
     PromptInputReader promptInputReader,
     PipelineExecutor pipelineExecutor) : BackgroundService
 {
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken token)
     {
+        commandHistory.PopulateHistory();
+        
         while (!token.IsCancellationRequested)
             try
             {

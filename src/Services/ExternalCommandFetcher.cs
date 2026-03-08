@@ -1,3 +1,5 @@
+using Codecrafters.Shell.Extensions;
+
 namespace Codecrafters.Shell.Services;
 
 /// <summary>
@@ -8,8 +10,6 @@ namespace Codecrafters.Shell.Services;
 /// </summary>
 public sealed class ExternalCommandFetcher(FileValidatorFactory factory)
 {
-    private const string PathEnvVariable = "PATH";
-
     /// <summary>
     ///     Returns the first executable matching the command name found in <c>PATH</c>.
     /// </summary>
@@ -19,7 +19,7 @@ public sealed class ExternalCommandFetcher(FileValidatorFactory factory)
     public async Task<string?> FirstThatMatchAsync(string commandName,
         CancellationToken cancellationToken = default)
     {
-        string[] paths = GetSearchPaths();
+        string[] paths = EnvironmentUtils.GetSearchPaths();
         var strategy = factory.Create(Environment.OSVersion.Platform);
 
         foreach (string path in paths)
@@ -50,7 +50,7 @@ public sealed class ExternalCommandFetcher(FileValidatorFactory factory)
         CancellationToken cancellationToken = default)
     {
         List<string> commands = [];
-        string[] paths = GetSearchPaths();
+        string[] paths = EnvironmentUtils.GetSearchPaths();
         var fileValidator = factory.Create(Environment.OSVersion.Platform);
 
         foreach (string path in paths)
@@ -75,38 +75,5 @@ public sealed class ExternalCommandFetcher(FileValidatorFactory factory)
             }
 
         return commands;
-    }
-
-    /// <summary>
-    ///     Collects all directories from the <c>PATH</c> environment variable across
-    ///     <see cref="EnvironmentVariableTarget.Machine" /> (system),
-    ///     <see cref="EnvironmentVariableTarget.User" />, and
-    ///     <see cref="EnvironmentVariableTarget.Process" /> scopes.
-    ///     Duplicates are removed while preserving the first-seen order
-    ///     (system → user → process).
-    /// </summary>
-    /// <returns>A deduplicated array of directory paths.</returns>
-    private static string[] GetSearchPaths()
-    {
-        var dirs = new List<string>();
-
-        foreach (var target in new[]
-                 {
-                     EnvironmentVariableTarget.Machine,
-                     EnvironmentVariableTarget.User,
-                     EnvironmentVariableTarget.Process
-                 })
-        {
-            string? value = Environment.GetEnvironmentVariable(PathEnvVariable, target);
-            if (string.IsNullOrWhiteSpace(value))
-                continue;
-
-            dirs.AddRange(value.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
-        }
-
-        // Deduplicate while preserving order (case-insensitive on Windows).
-        return dirs
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
     }
 }
