@@ -23,7 +23,6 @@ public static class ConsoleUtils
     /// <param name="prompt">The current input text to display after the <c>$ </c> prefix.</param>
     public static void WritePrompt(string prompt)
     {
-        ClearPrompt(prompt.Length);
         Console.WriteLine();
         Console.Write("$ ");
         Console.Write(prompt);
