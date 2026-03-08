@@ -1,4 +1,5 @@
 // File documentation: part of the Codecrafters.Shell implementation.
+
 using System.Diagnostics.CodeAnalysis;
 
 namespace Codecrafters.Shell.Services;
@@ -11,9 +12,9 @@ public sealed class UnixFileValidator : IFileValidator
     public Task<string?> ValidateAsync(string filePath, CancellationToken cancellationToken = default)
     {
         var unixFile = File.GetUnixFileMode(filePath);
-        string? cmd = (unixFile & UnixFileMode.UserExecute) != 0 
-            ? filePath 
+        string? cmd = (unixFile & UnixFileMode.UserExecute) != 0
+            ? filePath
             : null;
-        return  Task.FromResult(cmd);
+        return Task.FromResult(cmd);
     }
 }

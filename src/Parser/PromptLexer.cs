@@ -1,4 +1,5 @@
 // File documentation: part of the Codecrafters.Shell implementation.
+
 using System.Text;
 using Codecrafters.Shell.Parser.Exceptions;
 
@@ -22,11 +23,11 @@ public sealed class PromptLexer
         if (string.IsNullOrWhiteSpace(input))
             return [];
         _input = input;
-        
+
         _current = 0;
         _tokens.Clear();
         _currentToken.Clear();
-        
+
         while (!IsAtEnd())
         {
             char currentChar = Advance();
@@ -56,7 +57,10 @@ public sealed class PromptLexer
                         Redirection(TokenType.RedirectOutput, TokenType.AppendOutput);
                     }
                     else
+                    {
                         Append();
+                    }
+
                     break;
                 case '2':
                     if (Match(Greater))
@@ -65,7 +69,10 @@ public sealed class PromptLexer
                         Redirection(TokenType.RedirectError, TokenType.AppendError);
                     }
                     else
+                    {
                         Append();
+                    }
+
                     break;
                 case Greater:
                     Redirection(TokenType.RedirectOutput, TokenType.AppendOutput);
@@ -79,7 +86,7 @@ public sealed class PromptLexer
                 case ' ':
                 case '\t':
                     SkipWhitespace();
-                    if(_currentToken.Length > 0)
+                    if (_currentToken.Length > 0)
                         AddToken();
                     break;
                 default:
@@ -87,9 +94,9 @@ public sealed class PromptLexer
                     break;
             }
         }
-        
+
         AddToken();
-        
+
         // Add EOF token at the end
         AddToken(TokenType.Eof);
         return _tokens;
@@ -104,14 +111,12 @@ public sealed class PromptLexer
 
             // Special escape handling for backslash
             if (delimiter == DoubleQuotes && Peek() == BackSlash)
-            {
                 if (Match(BackSlash) || Match(DoubleQuotes))
                 {
                     _ = Advance();
                     Append();
                     continue;
                 }
-            }
 
             if (Match(delimiter) && !Match(delimiter))
                 break;
@@ -133,29 +138,41 @@ public sealed class PromptLexer
     private void AddToken(TokenType? type = null)
     {
         type ??= TokenType.Word;
-        string lexeme =  _currentToken.ToString();
+        string lexeme = _currentToken.ToString();
 
         if (type == TokenType.Eof)
             lexeme = "EOF";
-        
-        if(string.IsNullOrWhiteSpace(lexeme))
+
+        if (string.IsNullOrWhiteSpace(lexeme))
             throw new PromptLexerException("Lexeme cannot be empty");
-        
+
         _currentToken.Clear();
         _tokens.Add(new Token(type.Value, lexeme));
     }
 
-    private void Append() => _currentToken.Append(_input[_current-1]);
-    
-    private bool IsAtEnd() => _current >= _input.Length;
+    private void Append()
+    {
+        _currentToken.Append(_input[_current - 1]);
+    }
 
-    private char Advance() => _input[_current++];
+    private bool IsAtEnd()
+    {
+        return _current >= _input.Length;
+    }
 
-    private char Peek() => IsAtEnd() ? '\0' : _input[_current];
-    
+    private char Advance()
+    {
+        return _input[_current++];
+    }
+
+    private char Peek()
+    {
+        return IsAtEnd() ? '\0' : _input[_current];
+    }
+
     private bool Match(char c)
     {
-        if(Peek() != c)
+        if (Peek() != c)
             return false;
         _ = Advance();
         return true;
@@ -170,7 +187,7 @@ public sealed class PromptLexer
             AddToken(singleRedirectType);
             return;
         }
-        
+
         // Double redirect operator (>>, 1>>, or 2>>)
         Append();
         AddToken(doubleRedirectType);

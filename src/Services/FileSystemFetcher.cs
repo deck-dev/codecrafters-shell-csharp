@@ -3,17 +3,17 @@
 public sealed class FileSystemFetcher
 {
     /// <summary>
-    /// Returns all file-system entries (files and directories) whose names start
-    /// with the given <paramref name="prompt"/> prefix. Each entry is returned as a
-    /// <see cref="FileInfo"/> or <see cref="DirectoryInfo"/>, so the caller can
-    /// distinguish files from directories via pattern matching.
+    ///     Returns all file-system entries (files and directories) whose names start
+    ///     with the given <paramref name="prompt" /> prefix. Each entry is returned as a
+    ///     <see cref="FileInfo" /> or <see cref="DirectoryInfo" />, so the caller can
+    ///     distinguish files from directories via pattern matching.
     /// </summary>
     /// <param name="prompt">
-    /// The partial path to match. May contain a directory component
-    /// (e.g. <c>subdir/foo</c>) or just a filename prefix.
+    ///     The partial path to match. May contain a directory component
+    ///     (e.g. <c>subdir/foo</c>) or just a filename prefix.
     /// </param>
     /// <returns>
-    /// An array of <see cref="FileSystemInfo"/> instances matching the prefix.
+    ///     An array of <see cref="FileSystemInfo" /> instances matching the prefix.
     /// </returns>
     public FileSystemInfo[] GetEntriesThatStartsWith(string prompt)
     {

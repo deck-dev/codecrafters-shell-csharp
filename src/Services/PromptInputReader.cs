@@ -1,35 +1,35 @@
 ﻿// File documentation: part of the Codecrafters.Shell implementation.
+
 using System.Text;
-using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Completions;
-using Codecrafters.Shell.Completions.Argument;
-using Codecrafters.Shell.Completions.Command;
 
 namespace Codecrafters.Shell.Services;
 
 /// <summary>
-/// Reads user input from the console character-by-character, providing
-/// real-time Tab autocompletion for both builtin and external commands.
+///     Reads user input from the console character-by-character, providing
+///     real-time Tab autocompletion for both builtin and external commands.
 /// </summary>
-public sealed class PromptInputReader(CommandMediator mediator)
+public sealed class PromptInputReader(
+    CommandCompletion commandCompletion,
+    ArgumentCompletion argumentCompletion)
 {
     private ConsoleKey _lastKey;
-    
+
     /// <summary>
-    /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
-    /// intercepting special keys before they reach the input buffer.
-    /// <para>
-    /// <b>Tab</b> triggers autocompletion via <see cref="HandleTabAsync"/>. When a
-    /// single match is found the input is completed immediately. When multiple matches
-    /// exist, a second consecutive Tab (detected through <see cref="_lastKey"/>) displays
-    /// all candidates. No match emits a bell character (<c>\x07</c>).
-    /// </para>
-    /// <para>
-    /// <b>Backspace</b> removes the last character from the current input.
-    /// </para>
-    /// <para>
-    /// <b>Enter</b> finalizes the input and returns the trimmed result.
-    /// </para>
+    ///     Reads user input character-by-character using <see cref="Console.ReadKey(bool)" />,
+    ///     intercepting special keys before they reach the input buffer.
+    ///     <para>
+    ///         <b>Tab</b> triggers autocompletion via <see cref="HandleTabAsync" />. When a
+    ///         single match is found the input is completed immediately. When multiple matches
+    ///         exist, a second consecutive Tab (detected through <see cref="_lastKey" />) displays
+    ///         all candidates. No match emits a bell character (<c>\x07</c>).
+    ///     </para>
+    ///     <para>
+    ///         <b>Backspace</b> removes the last character from the current input.
+    ///     </para>
+    ///     <para>
+    ///         <b>Enter</b> finalizes the input and returns the trimmed result.
+    ///     </para>
     /// </summary>
     /// <returns>The complete user input line, trimmed of leading whitespace.</returns>
     public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
@@ -55,12 +55,11 @@ public sealed class PromptInputReader(CommandMediator mediator)
     {
         var input = new StringBuilder();
         while (true)
-        {
             try
             {
-                var keyInfo = Console.ReadKey(intercept: true);
+                var keyInfo = Console.ReadKey(true);
                 var lastKey = ConsoleKey.None;
-                
+
                 // Char read loop
                 switch (keyInfo.Key)
                 {
@@ -80,33 +79,32 @@ public sealed class PromptInputReader(CommandMediator mediator)
                         HandleCharacter(input, keyInfo);
                         break;
                 }
-                
+
                 // Keep track of the last key pressed for Tab single/double detection.
-                _lastKey = lastKey != ConsoleKey.None? lastKey : keyInfo.Key;
+                _lastKey = lastKey != ConsoleKey.None ? lastKey : keyInfo.Key;
             }
             catch (Exception e)
             {
                 Console.WriteLine(e);
                 throw;
             }
-        }
     }
 
     /// <summary>
-    /// Removes the last character from the input buffer and the console.
+    ///     Removes the last character from the input buffer and the console.
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     private static void HandleBackspace(StringBuilder input)
     {
-        if (input.Length <= 0) 
+        if (input.Length <= 0)
             return;
         input.Remove(input.Length - 1, 1);
         Console.Write("\b \b");
     }
-    
+
     /// <summary>
-    /// Handles a Tab key press by collecting all matching commands (builtins and
-    /// external) and branching on the number of matches:
+    ///     Handles a Tab key press by collecting all matching commands (builtins and
+    ///     external) and branching on the number of matches:
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cancellationToken">External cancellation token.</param>
@@ -119,34 +117,27 @@ public sealed class PromptInputReader(CommandMediator mediator)
             case 0:
                 break;
             case 1:
-            {
-                var request = new CommandCompletionRequest(input, args.First(), _lastKey);
-                var response = await mediator
-                    .ExecuteAsync<CommandCompletionRequest, CommandCompletionResponse>(request, cancellationToken)
+                return await commandCompletion
+                    .CompleteAsync(input, args.First(), _lastKey, cancellationToken)
                     .ConfigureAwait(false);
-                return response.LastChar;
-            }
             default:
-            {
-                var request = new ArgumentCompletionRequest(input, args.Last(), _lastKey);
-                var response = await mediator
-                    .ExecuteAsync<ArgumentCompletionRequest, ArgumentCompletionResponse>(request, cancellationToken)
+                return await argumentCompletion
+                    .CompleteAsync(input, args.Last(), _lastKey, cancellationToken)
                     .ConfigureAwait(false);
-                return response.LastChar;
-            }
         }
+
         return ConsoleKey.None;
     }
-    
+
     /// <summary>
-    /// Appends a printable character to the input buffer and echoes it to the console.
-    /// Non-printable characters (null char) are ignored.
+    ///     Appends a printable character to the input buffer and echoes it to the console.
+    ///     Non-printable characters (null char) are ignored.
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="keyInfo">The key press information.</param>
     private static void HandleCharacter(StringBuilder input, ConsoleKeyInfo keyInfo)
     {
-        if (keyInfo.KeyChar == '\0') 
+        if (keyInfo.KeyChar == '\0')
             return;
         input.Append(keyInfo.KeyChar);
         Console.Write(keyInfo.KeyChar);

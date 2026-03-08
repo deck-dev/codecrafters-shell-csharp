@@ -1,4 +1,5 @@
 // File documentation: part of the Codecrafters.Shell implementation.
+
 using Codecrafters.Shell.Extensions;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,13 +19,14 @@ internal static class Program
             .ConfigureServices(services =>
             {
                 services.AddSingleton<FileValidatorFactory>();
-                services.AddSingleton<Lcp>();
+                services.AddSingleton<OutputWriter>();
+                services.AddSingleton<LongestCommonPrefixStrategy>();
                 services.AddSingleton<FileSystemFetcher>();
                 services.AddSingleton<BuiltInCommandFetcher>();
                 services.AddSingleton<ExternalCommandFetcher>();
                 services.AddSingleton<PromptInputReader>();
-                services.AddHostedService<PromptService>();
-                services.RegisterCommands(typeof(Program).Assembly);
+                services.RegisterShellCommands(typeof(Program).Assembly);
+                services.AddHostedService<App>();
             });
         var host = hostBuilder.Build();
         await host.RunAsync(cts.Token).ConfigureAwait(false);
