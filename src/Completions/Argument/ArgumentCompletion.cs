@@ -43,7 +43,8 @@ public sealed class ArgumentCompletion(
         var lastKey = request.LastKey;
         string prompt = request.Prompt;
         
-        var entries = fileSystemFetcher.GetEntriesThatStartsWith(prompt).Order().ToArray();
+        var entries = fileSystemFetcher.GetEntriesThatStartsWith(prompt)
+            .OrderBy(x => x.FullName).ToArray();
         string[] names = entries.Select(e => e.Name).ToArray();
 
         // Try to extract the longest common prefix (LCP) among all matches.
