@@ -34,6 +34,25 @@ public sealed class PromptInputReader(CommandMediator mediator)
     /// <returns>The complete user input line, trimmed of leading whitespace.</returns>
     public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
     {
+        // Console.ReadKey(intercept: true) does not reliably suppress terminal echo
+        // on all platforms (e.g. Linux PTY used by the codecrafters tester).
+        // Fall back to Console.ReadLine() when stdin is redirected.
+        if (Console.IsInputRedirected)
+            return Console.ReadLine()?.Trim() ?? string.Empty;
+
+        try
+        {
+            return await ReadInteractiveAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            // ReadKey not supported in this environment — fall back to ReadLine.
+            return Console.ReadLine()?.Trim() ?? string.Empty;
+        }
+    }
+
+    private async Task<string> ReadInteractiveAsync(CancellationToken cancellationToken)
+    {
         var input = new StringBuilder();
         while (true)
         {
