@@ -51,8 +51,11 @@ public sealed class PromptInputReader(
                         break;
 
                     case ConsoleKey.Tab:
-                        await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
-                        break;
+                        bool handled = await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
+                        if (handled)
+                            continue;
+                        else
+                            break;
 
                     default:
                         HandleCharacter(input, keyInfo);
@@ -97,7 +100,7 @@ public sealed class PromptInputReader(
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cancellationToken">External cancellation token.</param>
-    private async Task HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
+    private async Task<bool> HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
     {
         string partial = input.ToString();
         var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
@@ -108,13 +111,15 @@ public sealed class PromptInputReader(
         {
             case 0:
                 RingBell();
-                break;
+                return true;
             case 1:
                 HandleSingleTab(input, allMatches[0]);
-                break;
+                return true;
             default:
-                HandleDoubleTab(input, partial, allMatches);
-                break;
+                if(_lastKey != ConsoleKey.Tab)
+                    RingBell();
+                bool handled = HandleDoubleTab(input, partial, allMatches);
+                return handled;
         }
     }
 
@@ -139,12 +144,10 @@ public sealed class PromptInputReader(
     /// <param name="input">The current input buffer.</param>
     /// <param name="partial">The text typed so far (prefix to match).</param>
     /// <param name="commands">The sorted array of all matching command names.</param>
-    private void HandleDoubleTab(StringBuilder input, string partial, string[] commands)
+    private bool HandleDoubleTab(StringBuilder input, string partial, string[] commands)
     {
-        RingBell();
-        
-        if (_lastKey != ConsoleKey.Tab)
-            return;
+        if(_lastKey != ConsoleKey.Tab)
+            return false;
         
         // Show all commands that match the current input, separated by two spaces.
         Console.WriteLine();
@@ -156,6 +159,12 @@ public sealed class PromptInputReader(
         input.Clear();
         input.Append(partial);
         Console.Write(input.ToString());
+        
+        // Update _lastKey to the current Tab key so that if the user presses Tab again
+        if(Enum.TryParse<ConsoleKey>(char.ToUpper(partial.LastOrDefault()).ToString(), out var key))
+            _lastKey = key;
+
+        return true;
     }
 
     /// <summary>
