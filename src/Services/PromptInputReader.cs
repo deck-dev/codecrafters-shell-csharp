@@ -1,5 +1,6 @@
 ﻿// File documentation: part of the Codecrafters.Shell implementation.
 using System.Text;
+using System.Timers;
 
 namespace Codecrafters.Shell.Services;
 
@@ -11,7 +12,8 @@ public sealed class PromptInputReader(
     BuiltInCommandFetcher builtinCmdFetcher,
     ExternalCommandFetcher externalCmdFetcher)
 {
-    private ConsoleKey _lastKey = default;
+    private ConsoleKey _lastKey;
+    private string _lastTabPrompt = string.Empty;
     
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
@@ -33,35 +35,41 @@ public sealed class PromptInputReader(
             try
             {
                 var keyInfo = Console.ReadKey(intercept: true);
-                
-                // Char read loop
-                switch (keyInfo.Key)
-                {
-                    case ConsoleKey.Enter:
-                        Console.WriteLine();
-                        return input.ToString().TrimStart();
-
-                    case ConsoleKey.Backspace:
-                        HandleBackspace(input);
-                        break;
-
-                    case ConsoleKey.Tab:
-                        await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
-                        break;
-
-                    default:
-                        HandleCharacter(input, keyInfo);
-                        break;
-                }
-                
+                string? result = await HandleKeyAsync(cancellationToken, keyInfo, input);
                 // Keep track of the last key pressed for Tab single/double detection.
                 _lastKey = keyInfo.Key;
+                
+                if(!string.IsNullOrWhiteSpace(result))
+                    return result;
             }
             catch (Exception e)
             {
                 Console.WriteLine(e);
                 throw;
             }
+        }
+    }
+
+    private async Task<string?> HandleKeyAsync(CancellationToken cancellationToken, ConsoleKeyInfo keyInfo, StringBuilder input)
+    {
+        // Char read loop
+        switch (keyInfo.Key)
+        {
+            case ConsoleKey.Enter:
+                Console.WriteLine();
+                return input.ToString().TrimStart();
+
+            case ConsoleKey.Backspace:
+                HandleBackspace(input);
+                return null;
+
+            case ConsoleKey.Tab:
+                await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
+                return null;
+
+            default:
+                HandleCharacter(input, keyInfo);
+                return null;
         }
     }
 
@@ -92,9 +100,15 @@ public sealed class PromptInputReader(
     private async Task HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
     {
         if (_lastKey == ConsoleKey.Tab)
-            await HandleDoubleTabAsync(input, input.ToString(), cancellationToken).ConfigureAwait(false);
+        {
+            await HandleDoubleTabAsync(input, _lastTabPrompt, cancellationToken).ConfigureAwait(false);
+        }
         else
+        {
+            _lastTabPrompt = input.ToString();
+            await HandleSingleTabAsync(input, _lastTabPrompt, cancellationToken).ConfigureAwait(false);
             RingBell();
+        }
     }
 
     /// <summary>
