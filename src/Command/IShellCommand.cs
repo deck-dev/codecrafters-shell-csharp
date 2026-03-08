@@ -1,6 +1,6 @@
 ﻿using Codecrafters.Shell.Parser;
 
-namespace Codecrafters.Shell.Commands;
+namespace Codecrafters.Shell.Command;
 
 /// <summary>
 ///     Unified contract for all shell commands (built-in and external).
@@ -9,6 +9,12 @@ namespace Codecrafters.Shell.Commands;
 /// </summary>
 public interface IShellCommand
 {
+    /// <summary>
+    ///     The command name this handler is responsible for (e.g. <c>"echo"</c>, <c>"cd"</c>).
+    ///     Returns <c>null</c> for the catch-all external command handler.
+    /// </summary>
+    string? CommandName { get; }
+
     /// <summary>
     ///     Executes the command described by <paramref name="command" />.
     /// </summary>

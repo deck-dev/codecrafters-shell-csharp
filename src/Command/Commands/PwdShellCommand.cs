@@ -1,11 +1,11 @@
 ﻿using Codecrafters.Shell.Parser;
 
-namespace Codecrafters.Shell.Commands.Pwd;
+namespace Codecrafters.Shell.Command.Commands;
 
 /// <summary>
 ///     Shell command handler for <c>pwd</c>. Outputs the current working directory.
 /// </summary>
-public sealed class PwdShellCommand : IShellCommand, IBuiltInCommand
+public sealed class PwdShellCommand : IShellCommand
 {
     /// <inheritdoc />
     public string CommandName => "pwd";

@@ -1,12 +1,12 @@
 ﻿using Codecrafters.Shell.Parser;
 
-namespace Codecrafters.Shell.Commands.Echo;
+namespace Codecrafters.Shell.Command.Commands;
 
 /// <summary>
 ///     Shell command handler for <c>echo</c>. Outputs its arguments joined by spaces,
 ///     or passes through piped input when present.
 /// </summary>
-public sealed class EchoShellCommand : IShellCommand, IBuiltInCommand
+public sealed class EchoShellCommand : IShellCommand
 {
     /// <inheritdoc />
     public string CommandName => "echo";

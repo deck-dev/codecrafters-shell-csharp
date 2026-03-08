@@ -3,7 +3,7 @@ using Codecrafters.Shell.Parser;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Codecrafters.Shell.Commands.Type;
+namespace Codecrafters.Shell.Command.Commands;
 
 /// <summary>
 ///     Shell command handler for <c>type</c>. Reports whether a command is a shell
@@ -13,7 +13,7 @@ namespace Codecrafters.Shell.Commands.Type;
 /// </summary>
 public sealed class TypeShellCommand(
     IServiceProvider serviceProvider,
-    ExternalCommandFetcher externalCommandFetcher) : IShellCommand, IBuiltInCommand
+    ExternalCommandFetcher externalCommandFetcher) : IShellCommand
 {
     /// <inheritdoc />
     public string CommandName => "type";

@@ -1,14 +1,14 @@
 ﻿using Codecrafters.Shell.Parser;
 using Microsoft.Extensions.Hosting;
 
-namespace Codecrafters.Shell.Commands.Exit;
+namespace Codecrafters.Shell.Command.Commands;
 
 /// <summary>
 ///     Shell command handler for <c>exit</c>. Signals the shell to terminate by
 ///     returning <see cref="CommandOutput.IsTerminating" /> = <c>true</c> and stopping
 ///     the application host.
 /// </summary>
-public sealed class ExitShellCommand(IHostApplicationLifetime lifetime) : IShellCommand, IBuiltInCommand
+public sealed class ExitShellCommand(IHostApplicationLifetime lifetime) : IShellCommand
 {
     /// <inheritdoc />
     public string CommandName => "exit";

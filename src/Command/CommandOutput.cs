@@ -1,4 +1,4 @@
-﻿namespace Codecrafters.Shell.Commands;
+﻿namespace Codecrafters.Shell.Command;
 
 /// <summary>
 ///     Unified response type returned by all shell commands (built-in and external).

@@ -1,4 +1,4 @@
-﻿using Codecrafters.Shell.Commands;
+﻿using Codecrafters.Shell.Command;
 using Codecrafters.Shell.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 

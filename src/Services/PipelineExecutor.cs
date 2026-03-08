@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
-using Codecrafters.Shell.Commands;
-using Codecrafters.Shell.Commands.External;
+using Codecrafters.Shell.Command;
 using Codecrafters.Shell.Parser;
 
 namespace Codecrafters.Shell.Services;
@@ -79,7 +78,7 @@ public sealed class PipelineExecutor(
                 var handler = commandResolver.Resolve(command.CommandName);
 
                 // Built-in command — run it now, capture output as string.
-                if (handler is not ExternalShellCommand)
+                if (handler.CommandName is not null)
                 {
                     string? input = previousProcess is not null
                         ? await previousProcess.StandardOutput.ReadToEndAsync(token).ConfigureAwait(false)

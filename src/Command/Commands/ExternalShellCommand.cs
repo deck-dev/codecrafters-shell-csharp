@@ -2,7 +2,7 @@
 using Codecrafters.Shell.Parser;
 using Codecrafters.Shell.Services;
 
-namespace Codecrafters.Shell.Commands.External;
+namespace Codecrafters.Shell.Command.Commands;
 
 /// <summary>
 ///     Catch-all shell command handler for external programs found in PATH.
@@ -10,6 +10,9 @@ namespace Codecrafters.Shell.Commands.External;
 /// </summary>
 public sealed class ExternalShellCommand(ExternalCommandFetcher externalCommandFetcher) : IShellCommand
 {
+    /// <inheritdoc />
+    public string? CommandName => null;
+
     /// <inheritdoc />
     public async Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {

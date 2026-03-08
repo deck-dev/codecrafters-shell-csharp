@@ -1,5 +1,5 @@
 using System.Reflection;
-using Codecrafters.Shell.Commands;
+using Codecrafters.Shell.Command;
 using Codecrafters.Shell.Completions;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,12 +21,21 @@ public static class CommandExtensions
     public static void RegisterShellCommands(this IServiceCollection services, Assembly assembly)
     {
         // Register all IShellCommand implementations for the pipeline architecture.
+        // Classes ending with "Decorator" are excluded from the scan because they
+        // are applied via Scrutor's Decorate below, not as standalone command handlers.
         services.Scan(scan => scan
             .FromAssemblies(assembly)
-            .AddClasses(classes => classes.AssignableTo<IShellCommand>())
+            .AddClasses(classes => classes
+                .AssignableTo<IShellCommand>()
+                .Where(t => !t.Name.EndsWith("Decorator")))
             .AsImplementedInterfaces()
             .WithSingletonLifetime()
         );
+
+        // Wrap every IShellCommand registration with the history decorator.
+        // Scrutor applies this to each individual registration so that
+        // IEnumerable<IShellCommand> yields decorated instances.
+        services.Decorate<IShellCommand, CommandShellHistoryDecorator>();
 
         services.AddSingleton<CommandResolver>();
         services.AddSingleton<PipelineExecutor>();
@@ -37,16 +46,15 @@ public static class CommandExtensions
     }
 
     /// <summary>
-    ///     Extracts the command names from all <see cref="IBuiltInCommand" />
-    ///     implementations in the given collection.
+    ///     Extracts the command names from all built-in <see cref="IShellCommand" />
+    ///     implementations (those with a non-null <see cref="IShellCommand.CommandName" />).
     /// </summary>
     /// <param name="commands">The registered shell commands.</param>
     /// <returns>The command names of every built-in handler.</returns>
     public static IEnumerable<string> GetBuiltInCommandNames(this IEnumerable<IShellCommand> commands)
     {
         return commands
-            .Where(c => c is IBuiltInCommand)
-            .Cast<IBuiltInCommand>()
-            .Select(cmd => cmd.CommandName);
+            .Where(cmd => cmd.CommandName is not null)
+            .Select(cmd => cmd.CommandName!);
     }
 }

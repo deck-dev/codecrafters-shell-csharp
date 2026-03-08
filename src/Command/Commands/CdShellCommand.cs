@@ -1,12 +1,13 @@
-﻿using Codecrafters.Shell.Parser;
+﻿﻿using Codecrafters.Shell.History;
+using Codecrafters.Shell.Parser;
 
-namespace Codecrafters.Shell.Commands.Cd;
+namespace Codecrafters.Shell.Command.Commands;
 
 /// <summary>
 ///     Shell command handler for <c>cd</c>. Changes the current working directory.
 ///     Error messages are returned via stderr.
 /// </summary>
-public sealed class CdShellCommand : IShellCommand, IBuiltInCommand
+public sealed class CdShellCommand : IShellCommand
 {
     /// <inheritdoc />
     public string CommandName => "cd";

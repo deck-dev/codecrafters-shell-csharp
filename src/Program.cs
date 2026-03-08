@@ -1,4 +1,5 @@
 using Codecrafters.Shell.Extensions;
+using Codecrafters.Shell.History;
 using Codecrafters.Shell.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -23,6 +24,9 @@ internal static class Program
                 services.AddSingleton<BuiltInCommandFetcher>();
                 services.AddSingleton<ExternalCommandFetcher>();
                 services.AddSingleton<PromptInputReader>();
+                services.AddSingleton<CommandHistory>();
+                services.AddTransient<ICommandHistoryPublisher>(sp => sp.GetRequiredService<CommandHistory>());
+                services.AddTransient<ICommandHistorySubscriber>(sp => sp.GetRequiredService<CommandHistory>());
                 services.RegisterShellCommands(typeof(Program).Assembly);
                 services.AddHostedService<App>();
             });
