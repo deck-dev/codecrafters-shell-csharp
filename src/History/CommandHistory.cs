@@ -30,29 +30,29 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
     /// <inheritdoc />
     public void Publish(HistoryEntry entry)
     {
-        _currentIndex = _entries.Count + 1;
-        entry.Number = _currentIndex;
+        _currentIndex = _entries.Count;
+        entry.Number = _currentIndex + 1;
         _entries.Enqueue(entry);
     }
 
     public HistoryEntry? Next()
     {
-        if (--_currentIndex <= 0)
+        if (_currentIndex <= 0)
             _currentIndex = 0;
         
         return _entries.IsEmpty
             ? null
-            : _entries.ElementAt(_currentIndex);
+            : _entries.ElementAt(_currentIndex--);
     }
     
     public HistoryEntry? Previous()
     {
-        if (++_currentIndex >= _entries.Count)
+        if (_currentIndex >= _entries.Count)
             _currentIndex = _entries.Count - 1;
         
         return _entries.IsEmpty
             ? null
-            : _entries.ElementAt(_currentIndex);
+            : _entries.ElementAt(_currentIndex++);
     }
 
     /// <inheritdoc />
