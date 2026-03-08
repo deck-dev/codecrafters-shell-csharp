@@ -94,7 +94,6 @@ public sealed class CommandCompletion(
     /// <paramref name="partial"/>, or <see cref="ConsoleKey.None"/> if the
     /// previous key was not Tab.
     /// </returns>
-    
     private static ConsoleKey HandleDoubleTab(StringBuilder input, string partial, ConsoleKey lastKey, string[] commands)
     {
         if (lastKey != ConsoleKey.Tab)
@@ -116,6 +115,7 @@ public sealed class CommandCompletion(
 
         return ConsoleUtils.GetLastKeyOrDefault(partial);
     }
+   
     /// <summary>
     /// Multiple-match behavior: clears the current console input and replaces it
     /// with the longest common prefix (LCP) of all matching commands. Unlike
