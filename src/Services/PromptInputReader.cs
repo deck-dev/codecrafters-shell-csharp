@@ -1,5 +1,7 @@
 ﻿// File documentation: part of the Codecrafters.Shell implementation.
 using System.Text;
+using Codecrafters.Shell.Abstractions;
+using Codecrafters.Shell.Completions;
 
 namespace Codecrafters.Shell.Services;
 
@@ -7,12 +9,9 @@ namespace Codecrafters.Shell.Services;
 /// Reads user input from the console character-by-character, providing
 /// real-time Tab autocompletion for both builtin and external commands.
 /// </summary>
-public sealed class PromptInputReader(
-    BuiltInCommandFetcher builtinCmdFetcher,
-    ExternalCommandFetcher externalCmdFetcher,
-    Lcp lcp)
+public sealed class PromptInputReader(CommandMediator mediator)
 {
-    private ConsoleKey? _lastKey;
+    private ConsoleKey _lastKey;
     
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
@@ -39,14 +38,14 @@ public sealed class PromptInputReader(
             try
             {
                 var keyInfo = Console.ReadKey(intercept: true);
-                ConsoleKey? lastKey = null;
+                var lastKey = ConsoleKey.None;
                 
                 // Char read loop
                 switch (keyInfo.Key)
                 {
                     case ConsoleKey.Enter:
                         Console.WriteLine();
-                        return input.ToString().TrimStart();
+                        return input.ToString().Trim();
 
                     case ConsoleKey.Backspace:
                         HandleBackspace(input);
@@ -62,7 +61,7 @@ public sealed class PromptInputReader(
                 }
                 
                 // Keep track of the last key pressed for Tab single/double detection.
-                _lastKey = lastKey ?? keyInfo.Key;
+                _lastKey = lastKey != ConsoleKey.None? lastKey : keyInfo.Key;
             }
             catch (Exception e)
             {
@@ -90,119 +89,34 @@ public sealed class PromptInputReader(
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cancellationToken">External cancellation token.</param>
-    private async Task<ConsoleKey?> HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
+    private async Task<ConsoleKey> HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
     {
-        string partial = input.ToString();
-        var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-        var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Distinct().Order().ToArray();
-        
-        // Try to extract the longest common prefix (LCP) among all matches.
-        // If an LCP exists that is longer than the current input, complete to the LCP instead of the full command.
-        if (allMatches.Length > 1)
-        {
-            string? lcpMatch = lcp.Extract(allMatches);
-            if (!string.IsNullOrWhiteSpace(lcpMatch))
-                return AutoCompleteLcp(input, lcpMatch);
-        }
-        
-        // No matches: emit a bell character.
-        // One match: complete the command immediately.
-        // Multiple matches: if previous key was Tab, display all matches; otherwise, emit a bell character.
-        switch (allMatches.Length)
+        string[] args = input.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        switch (args.Length)
         {
             case 0:
-                RingBell();
-                return null;
+                break;
             case 1:
-                return AutoCompleteCommand(input, allMatches[0]);
+            {
+                var request = new CommandCompletionRequest(input, args.First(), _lastKey);
+                var response = await mediator
+                    .ExecuteAsync<CommandCompletionRequest, CommandCompletionResponse>(request, cancellationToken)
+                    .ConfigureAwait(false);
+                return response.LastChar;
+            }
             default:
-                if(_lastKey != ConsoleKey.Tab)
-                    RingBell();
-                return HandleDoubleTab(input, partial, allMatches);
+            {
+                var request = new ArgumentCompletionRequest(input, args.Last(), _lastKey);
+                var response = await mediator
+                    .ExecuteAsync<ArgumentCompletionRequest, ArgumentCompletionResponse>(request, cancellationToken)
+                    .ConfigureAwait(false);
+                return response.LastChar;
+            }
         }
-    }
-
-    /// <summary>
-    /// Double-tab behavior: if the previous key was also Tab (detected via
-    /// <see cref="_lastKey"/>), displays all matching commands separated by two spaces,
-    /// then re-displays the prompt with the original prefix so the user can continue
-    /// typing. If no matches exist a bell character is emitted.
-    /// Does nothing when the previous key was not Tab.
-    /// </summary>
-    /// <param name="input">The current input buffer.</param>
-    /// <param name="partial">The text typed so far (prefix to match).</param>
-    /// <param name="commands">The sorted array of all matching command names.</param>
-    private ConsoleKey? HandleDoubleTab(StringBuilder input, string partial, string[] commands)
-    {
-        if(_lastKey != ConsoleKey.Tab)
-            return null;
-        
-        // Show all commands that match the current input, separated by two spaces.
-        Console.WriteLine();
-        DisplayCommands(commands);
-
-        // Display a new prompt with the original command prefix.
-        Console.WriteLine();
-        Console.Write("$ ");
-        input.Clear();
-        input.Append(partial);
-        Console.Write(input.ToString());
-        
-        return GetLastKeyOrDefault(partial);
-    }
-
-    private static ConsoleKey? GetLastKeyOrDefault(string partial)
-    {
-        // Update _lastKey to the current Tab key so that if the user presses Tab again
-        if(Enum.TryParse<ConsoleKey>(char.ToUpper(partial.LastOrDefault()).ToString(), out var key))
-            return key;
-        return null;
-    }
-
-    /// <summary>
-    /// Emits a bell character to signal that no autocompletion match was found.
-    /// </summary>
-    private static void RingBell() => Console.Write('\x07');
-
-    /// <summary>
-    /// Clears the current console input and replaces it with the completed command
-    /// followed by a trailing space.
-    /// </summary>
-    /// <param name="input">The current input buffer.</param>
-    /// <param name="cmd">The fully matched command name.</param>
-    private static ConsoleKey? AutoCompleteCommand(StringBuilder input, string cmd)
-    {
-        ClearPrompt(input);
-        
-        // Append the completed command and a trailing space to the input buffer, then write it to the console.
-        input.Clear();
-        input.Append(cmd);
-        input.Append(' ');
-        Console.Write(input.ToString());
-        
-        return ConsoleKey.Spacebar;
-    }
-
-    private static ConsoleKey? AutoCompleteLcp(StringBuilder input, string lcp)
-    {
-        ClearPrompt(input);
-
-        // Append the completed command and a trailing space to the input buffer, then write it to the console.
-        input.Clear();
-        input.Append(lcp);
-        Console.Write(input.ToString());
-        
-        return GetLastKeyOrDefault(lcp);
+        return ConsoleKey.None;
     }
     
-    /// <summary>
-    /// Erase current text from console.
-    /// </summary>
-    /// <param name="input">Current input to be cleared.</param>
-    private static void ClearPrompt(StringBuilder input) 
-        => Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
-
     /// <summary>
     /// Appends a printable character to the input buffer and echoes it to the console.
     /// Non-printable characters (null char) are ignored.
@@ -215,20 +129,5 @@ public sealed class PromptInputReader(
             return;
         input.Append(keyInfo.KeyChar);
         Console.Write(keyInfo.KeyChar);
-    }
-    
-    /// <summary>
-    /// Replaces the current console input with the completed command followed by a space.
-    /// </summary>
-    /// <param name="commands">The list of fully completed command names.</param>
-    private static void DisplayCommands(params string[] commands)
-    {
-        var sb = new StringBuilder();
-        foreach (string command in commands)
-        {
-            sb.Append(command);
-            sb.Append("  ");
-        }
-        Console.Write(sb.ToString().Trim());
     }
 }

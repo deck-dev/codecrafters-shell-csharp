@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Codecrafters.Shell.Abstractions;
-using Codecrafters.Shell.Parser;
 using Codecrafters.Shell.Services;
 
 namespace Codecrafters.Shell.Commands.External;
@@ -19,7 +18,7 @@ public sealed class ExternalCommand(ExternalCommandFetcher externalCommandFetche
             .ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(fileName))
         {
-            (string output, string error) = await ExecuteProgramAsync(fileName, request.Arguments, request.RedirectionChannel, token);
+            (string output, string error) = await ExecuteProgramAsync(fileName, request.Arguments, token);
             return new ExternalResponse(output, error);
         }
         Console.WriteLine($"{request.CommandName}: command not found");
@@ -32,7 +31,6 @@ public sealed class ExternalCommand(ExternalCommandFetcher externalCommandFetche
     private static async Task<(string, string)> ExecuteProgramAsync(
         string fileName,
         IEnumerable<string>? arguments,
-        RedirectionChannel redirectionChannel,
         CancellationToken token)
     {
         string executableName = Path.GetFileName(fileName);

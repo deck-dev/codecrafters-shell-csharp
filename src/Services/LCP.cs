@@ -20,7 +20,7 @@ public sealed class Lcp
             // Empty list, no matches
             0 => null,
             // Just one argument, return it immediately
-            1 => args[0],
+            1 => args.First(),
             _ => ExtractInternal(args)
         };
     }
