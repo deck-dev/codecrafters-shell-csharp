@@ -9,7 +9,8 @@ namespace Codecrafters.Shell.Services;
 /// </summary>
 public sealed class PromptInputReader(
     BuiltInCommandFetcher builtinCmdFetcher,
-    ExternalCommandFetcher externalCmdFetcher)
+    ExternalCommandFetcher externalCmdFetcher,
+    Lcp lcp)
 {
     private ConsoleKey? _lastKey;
     
@@ -86,15 +87,6 @@ public sealed class PromptInputReader(
     /// <summary>
     /// Handles a Tab key press by collecting all matching commands (builtins and
     /// external) and branching on the number of matches:
-    /// <list type="bullet">
-    ///   <item><b>0 matches</b> — emits a bell character.</item>
-    ///   <item><b>1 match</b> — autocompletes the input with the single match via
-    ///         <see cref="HandleSingleTab"/>.</item>
-    ///   <item><b>2+ matches</b> — if the previous key was also Tab (detected via
-    ///         <see cref="_lastKey"/>), displays all candidates via
-    ///         <see cref="HandleDoubleTab"/>; otherwise does nothing (waits for a
-    ///         second Tab).</item>
-    /// </list>
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cancellationToken">External cancellation token.</param>
@@ -104,30 +96,31 @@ public sealed class PromptInputReader(
         var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
         var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
         string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Distinct().Order().ToArray();
-
+        
+        // Try to extract the longest common prefix (LCP) among all matches.
+        // If an LCP exists that is longer than the current input, complete to the LCP instead of the full command.
+        if (allMatches.Length > 1)
+        {
+            string? lcpMatch = lcp.Extract(allMatches);
+            if (!string.IsNullOrWhiteSpace(lcpMatch))
+                return AutoCompleteLcp(input, lcpMatch);
+        }
+        
+        // No matches: emit a bell character.
+        // One match: complete the command immediately.
+        // Multiple matches: if previous key was Tab, display all matches; otherwise, emit a bell character.
         switch (allMatches.Length)
         {
             case 0:
                 RingBell();
                 return null;
             case 1:
-                return HandleSingleTab(input, allMatches[0]);
+                return AutoCompleteCommand(input, allMatches[0]);
             default:
                 if(_lastKey != ConsoleKey.Tab)
                     RingBell();
                 return HandleDoubleTab(input, partial, allMatches);
         }
-    }
-
-    /// <summary>
-    /// Single-tab behavior: replaces the current input with the matched command
-    /// followed by a trailing space via <see cref="AutoCompleteCommand"/>.
-    /// </summary>
-    /// <param name="input">The current input buffer.</param>
-    /// <param name="command">The fully matched command name.</param>
-    private ConsoleKey? HandleSingleTab(StringBuilder input, string command)
-    {
-        return AutoCompleteCommand(input, command);
     }
 
     /// <summary>
@@ -156,10 +149,14 @@ public sealed class PromptInputReader(
         input.Append(partial);
         Console.Write(input.ToString());
         
+        return GetLastKeyOrDefault(partial);
+    }
+
+    private static ConsoleKey? GetLastKeyOrDefault(string partial)
+    {
         // Update _lastKey to the current Tab key so that if the user presses Tab again
         if(Enum.TryParse<ConsoleKey>(char.ToUpper(partial.LastOrDefault()).ToString(), out var key))
             return key;
-
         return null;
     }
 
@@ -176,8 +173,7 @@ public sealed class PromptInputReader(
     /// <param name="cmd">The fully matched command name.</param>
     private static ConsoleKey? AutoCompleteCommand(StringBuilder input, string cmd)
     {
-        // Erase current input from console
-        Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
+        ClearPrompt(input);
         
         // Append the completed command and a trailing space to the input buffer, then write it to the console.
         input.Clear();
@@ -187,6 +183,25 @@ public sealed class PromptInputReader(
         
         return ConsoleKey.Spacebar;
     }
+
+    private static ConsoleKey? AutoCompleteLcp(StringBuilder input, string lcp)
+    {
+        ClearPrompt(input);
+
+        // Append the completed command and a trailing space to the input buffer, then write it to the console.
+        input.Clear();
+        input.Append(lcp);
+        Console.Write(input.ToString());
+        
+        return GetLastKeyOrDefault(lcp);
+    }
+    
+    /// <summary>
+    /// Erase current text from console.
+    /// </summary>
+    /// <param name="input">Current input to be cleared.</param>
+    private static void ClearPrompt(StringBuilder input) 
+        => Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
 
     /// <summary>
     /// Appends a printable character to the input buffer and echoes it to the console.
