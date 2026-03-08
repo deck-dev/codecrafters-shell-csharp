@@ -7,7 +7,7 @@ namespace Codecrafters.Shell.Command;
 /// <summary>
 ///     Decorator for <see cref="IShellCommand" /> that publishes a
 ///     <see cref="HistoryEntry" /> after each execution, recording the command
-///     in the shell history. Registered via Scrutor's
+///     in the shell history. Registered via DI.
 ///     <c>Decorate&lt;IShellCommand, CommandShellHistoryWrapper&gt;()</c>.
 /// </summary>
 [UsedImplicitly]

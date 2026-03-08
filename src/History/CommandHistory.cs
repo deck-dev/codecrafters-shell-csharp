@@ -30,8 +30,8 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
     /// <inheritdoc />
     public void Publish(HistoryEntry entry)
     {
-        _currentIndex = _entries.Count;
-        entry.Number = _currentIndex + 1;
+        _currentIndex = _entries.Count + 1;
+        entry.Number = _currentIndex;
         _entries.Enqueue(entry);
     }
 
