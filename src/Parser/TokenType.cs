@@ -3,10 +3,11 @@ namespace Codecrafters.Shell.Parser;
 
 public enum TokenType
 {
-    String,
+    Word,
     RedirectOutput,
     RedirectError,
     Eof,
     AppendOutput,
-    AppendError
+    AppendError,
+    Pipe
 }

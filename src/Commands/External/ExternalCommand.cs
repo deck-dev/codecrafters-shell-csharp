@@ -39,6 +39,7 @@ public sealed class ExternalCommand(ExternalCommandFetcher externalCommandFetche
         {
             FileName = executableName,
             WorkingDirectory = executableDirectory ?? Directory.GetCurrentDirectory(),
+            RedirectStandardInput =  true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false

@@ -10,6 +10,7 @@ public sealed class PromptLexer
     private const char Apostrophe = '\'';
     private const char DoubleQuotes = '"';
     private const char Greater = '>';
+    private const char Pipe = '|';
 
     private readonly StringBuilder _currentToken = new();
     private readonly List<Token> _tokens = [];
@@ -43,6 +44,10 @@ public sealed class PromptLexer
                     if (Match(Apostrophe))
                         break;
                     AddString(Apostrophe);
+                    break;
+                case Pipe:
+                    Append();
+                    AddToken(TokenType.Pipe);
                     break;
                 case '1':
                     if (Match(Greater))
@@ -127,7 +132,7 @@ public sealed class PromptLexer
 
     private void AddToken(TokenType? type = null)
     {
-        type ??= TokenType.String;
+        type ??= TokenType.Word;
         string lexeme =  _currentToken.ToString();
 
         if (type == TokenType.Eof)

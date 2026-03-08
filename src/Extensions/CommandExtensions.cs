@@ -35,20 +35,20 @@ public static class CommandExtensions
     /// <typeparam name="TRequest">The command request type implementing IRequest&lt;string&gt;.</typeparam>
     /// <param name="mediator">Command mediator used to execute the request.</param>
     /// <param name="request">Command request instance.</param>
-    /// <param name="prompt">Parsed prompt containing redirection metadata (target file and append flag).</param>
+    /// <param name="cmd">Parsed prompt containing redirection metadata (target file and append flag).</param>
     /// <param name="token">Cancellation token.</param>
-    public static async Task ExecuteWithOutputRedirectionAsync<TRequest>(this CommandMediator mediator, TRequest request, Prompt prompt, CancellationToken token)
+    public static async Task ExecuteWithOutputRedirectionAsync<TRequest>(this CommandMediator mediator, TRequest request, CommandCall cmd, CancellationToken token)
         where TRequest : IRequest<string>
     {
         string content = await mediator.ExecuteAsync<TRequest, string>(request, token).ConfigureAwait(false);
         
-        if (prompt.ShouldBeRedirected)
+        if (cmd.ShouldBeRedirected)
         {
-            bool isErrorRedirection = prompt.RedirectionChannel == RedirectionChannel.Error;
+            bool isErrorRedirection = cmd.RedirectionChannel == RedirectionChannel.Error;
 
             // Builtins only expose stdout: for 1>/> write output to file; for 2> write empty file (no stderr channel).
             string fileContent = isErrorRedirection ? string.Empty : content;
-            await WriteToFileAsync(prompt.Target!, fileContent, prompt.Append, token);
+            await WriteToFileAsync(cmd.RedirectionTarget!, fileContent, cmd.ShouldAppend, token);
 
             if (!isErrorRedirection)
                 return;
@@ -63,23 +63,23 @@ public static class CommandExtensions
     /// </summary>
     /// <param name="mediator">Command mediator used to execute the request.</param>
     /// <param name="request">External command request containing command name, arguments, and optional redirection channel.</param>
-    /// <param name="prompt">Parsed prompt containing redirection metadata (target file and append flag).</param>
+    /// <param name="cmd">Parsed prompt containing redirection metadata (target file and append flag).</param>
     /// <param name="token">Cancellation token.</param>
-    public static async Task ExecuteWithOutputAndErrorRedirectionAsync(this CommandMediator mediator, ExternalRequest request, Prompt prompt, CancellationToken token)
+    public static async Task ExecuteWithOutputAndErrorRedirectionAsync(this CommandMediator mediator, ExternalRequest request, CommandCall cmd, CancellationToken token)
     {
         var response = await mediator.ExecuteAsync<ExternalRequest, ExternalResponse>(request, token).ConfigureAwait(false);
 
-        bool isErrorRedirection = prompt is { ShouldBeRedirected: true, RedirectionChannel: RedirectionChannel.Error };
-        bool isOutputRedirection = prompt.ShouldBeRedirected && !isErrorRedirection;
+        bool isErrorRedirection = cmd is { ShouldBeRedirected: true, RedirectionChannel: RedirectionChannel.Error };
+        bool isOutputRedirection = cmd.ShouldBeRedirected && !isErrorRedirection;
 
         string redirected = isOutputRedirection ? response.OutputText : response.ErrorText;
         string passthrough = isOutputRedirection ? response.ErrorText : response.OutputText;
 
-        if (prompt.ShouldBeRedirected)
-            await WriteToFileAsync(prompt.Target!, redirected, prompt.Append, token);
+        if (cmd.ShouldBeRedirected)
+            await WriteToFileAsync(cmd.RedirectionTarget, redirected, cmd.ShouldAppend, token);
 
-        WriteToConsole(prompt.ShouldBeRedirected ? passthrough : response.OutputText);
-        if (!prompt.ShouldBeRedirected)
+        WriteToConsole(cmd.ShouldBeRedirected ? passthrough : response.OutputText);
+        if (!cmd.ShouldBeRedirected)
             WriteToConsole(response.ErrorText);
     }
 

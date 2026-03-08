@@ -36,51 +36,59 @@ public sealed class PromptService(
                 var parser = new PromptParser();
                 var prompt = parser.Parse(tokens);
 
-                // Handle command
-                switch (prompt.Command)
+                // Handle commands
+                foreach(var command in prompt.Commands)
                 {
-                    case CommandNames.Type:
+                    switch (command.CommandName)
                     {
-                        if (prompt.Arguments.Count() == 1)
+                        case CommandNames.Type:
                         {
-                            var request = new TypeRequest(prompt.Arguments.First());
-                            await commandMediator.ExecuteWithOutputRedirectionAsync(request, prompt, token).ConfigureAwait(false);
+                            if (command.Arguments.Count == 1)
+                            {
+                                var request = new TypeRequest(command.Arguments.First());
+                                await commandMediator.ExecuteWithOutputRedirectionAsync(request, command, token)
+                                    .ConfigureAwait(false);
+                                break;
+                            }
+
+                            Console.WriteLine("type command only accepts one argument");
                             break;
                         }
-
-                        Console.WriteLine("type command only accepts one argument");
-                        break;
-                    }
-                    case CommandNames.Echo:
-                    {
-                        var request = new EchoRequest(string.Join(" ", prompt.Arguments));
-                        await commandMediator.ExecuteWithOutputRedirectionAsync(request, prompt, token).ConfigureAwait(false);
-                        break;
-                    }
-                    case CommandNames.Pwd:
-                    {
-                        var request = new PwdRequest();
-                        await commandMediator.ExecuteWithOutputRedirectionAsync(request, prompt, token).ConfigureAwait(false);
-                        break;
-                    }
-                    case CommandNames.Cd:
-                    {
-                        var request = new CdRequest(string.Join(" ", prompt.Arguments));
-                        await commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
-                        break;
-                    }
-                    case CommandNames.Exit:
-                    {
-                        await StopAsync(token).ConfigureAwait(false);
-                        var request = new ExitRequest();
-                        await commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
-                        break;
-                    }
-                    default:
-                    {
-                        var request = new ExternalRequest(prompt.Command, prompt.Arguments, prompt.RedirectionChannel);
-                        await commandMediator.ExecuteWithOutputAndErrorRedirectionAsync(request, prompt, token).ConfigureAwait(false);
-                        break;
+                        case CommandNames.Echo:
+                        {
+                            var request = new EchoRequest(string.Join(" ", command.Arguments));
+                            await commandMediator.ExecuteWithOutputRedirectionAsync(request, command, token)
+                                .ConfigureAwait(false);
+                            break;
+                        }
+                        case CommandNames.Pwd:
+                        {
+                            var request = new PwdRequest();
+                            await commandMediator.ExecuteWithOutputRedirectionAsync(request, command, token)
+                                .ConfigureAwait(false);
+                            break;
+                        }
+                        case CommandNames.Cd:
+                        {
+                            var request = new CdRequest(string.Join(" ", command.Arguments));
+                            await commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                            break;
+                        }
+                        case CommandNames.Exit:
+                        {
+                            await StopAsync(token).ConfigureAwait(false);
+                            var request = new ExitRequest();
+                            await commandMediator.ExecuteAsync(request, token).ConfigureAwait(false);
+                            break;
+                        }
+                        default:
+                        {
+                            var request = new ExternalRequest(command.CommandName, command.Arguments,
+                                command.RedirectionChannel);
+                            await commandMediator.ExecuteWithOutputAndErrorRedirectionAsync(request, command, token)
+                                .ConfigureAwait(false);
+                            break;
+                        }
                     }
                 }
             }
