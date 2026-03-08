@@ -119,14 +119,24 @@ public sealed class PipelineExecutor(
                 if (previousProcess is not null)
                 {
                     // Connect previous process stdout → this process stdin via stream copy.
+                    // When the downstream process exits (e.g. head -n 5), the write end
+                    // throws IOException (broken pipe) — that is expected and swallowed.
                     var prev = previousProcess;
                     var cur = process;
                     copyTasks.Add(Task.Run(async () =>
                     {
-                        await prev.StandardOutput.BaseStream
-                            .CopyToAsync(cur.StandardInput.BaseStream, token)
-                            .ConfigureAwait(false);
-                        cur.StandardInput.Close();
+                        try
+                        {
+                            await prev.StandardOutput.BaseStream
+                                .CopyToAsync(cur.StandardInput.BaseStream, token)
+                                .ConfigureAwait(false);
+                        }
+                        catch (IOException) { /* broken pipe — downstream exited */ }
+                        catch (ObjectDisposedException) { /* process already disposed */ }
+                        finally
+                        {
+                            try { cur.StandardInput.Close(); } catch { /* ignore */ }
+                        }
                     }, token));
                 }
                 else if (builtinOutput is not null)
@@ -138,7 +148,8 @@ public sealed class PipelineExecutor(
                 }
                 else
                 {
-                    // First command in pipeline with no prior input — close stdin.
+                    // First command in pipeline with no prior input — close stdin
+                    // so the process knows there is no interactive input.
                     process.StandardInput.Close();
                 }
 
@@ -146,23 +157,43 @@ public sealed class PipelineExecutor(
             }
 
             // The last command must be an external process at this point.
-            if (previousProcess is not null)
-            {
-                var lastCommand = prompt.Commands[^1];
+            if (previousProcess is null) 
+                return false;
+            var lastCommand = prompt.Commands[^1];
 
+            if (lastCommand.ShouldBeRedirected)
+            {
+                // With redirection, we must capture the full text.
                 var stdoutTask = previousProcess.StandardOutput.ReadToEndAsync(token);
                 var stderrTask = previousProcess.StandardError.ReadToEndAsync(token);
 
                 await previousProcess.WaitForExitAsync(token).ConfigureAwait(false);
 
-                // Wait for all stream copy tasks to complete.
-                await Task.WhenAll(copyTasks).ConfigureAwait(false);
-
                 string stdout = await stdoutTask.ConfigureAwait(false);
                 string stderr = await stderrTask.ConfigureAwait(false);
 
+                try { await Task.WhenAll(copyTasks).ConfigureAwait(false); }
+                catch { /* broken pipe / disposed — expected */ }
+
                 var output = new CommandOutput(stdout, stderr);
                 await outputWriter.WriteAsync(output, lastCommand, token).ConfigureAwait(false);
+            }
+            else
+            {
+                // Stream stdout and stderr directly to the console so that
+                // output is visible immediately, even if the process hasn't
+                // exited yet (e.g. head still waiting for more input from tail -f).
+                var stdoutCopy = previousProcess.StandardOutput.BaseStream
+                    .CopyToAsync(Console.OpenStandardOutput(), token);
+                var stderrCopy = previousProcess.StandardError.BaseStream
+                    .CopyToAsync(Console.OpenStandardError(), token);
+
+                await previousProcess.WaitForExitAsync(token).ConfigureAwait(false);
+
+                try { await stdoutCopy.ConfigureAwait(false); } catch { /* ignore */ }
+                try { await stderrCopy.ConfigureAwait(false); } catch { /* ignore */ }
+                try { await Task.WhenAll(copyTasks).ConfigureAwait(false); }
+                catch { /* broken pipe / disposed — expected */ }
             }
 
             return false;
