@@ -1,5 +1,6 @@
 ﻿using Codecrafters.Shell.History;
 using Codecrafters.Shell.Parser;
+using JetBrains.Annotations;
 
 namespace Codecrafters.Shell.Command;
 
@@ -9,6 +10,7 @@ namespace Codecrafters.Shell.Command;
 ///     in the shell history. Registered via Scrutor's
 ///     <c>Decorate&lt;IShellCommand, CommandShellHistoryWrapper&gt;()</c>.
 /// </summary>
+[UsedImplicitly]
 public sealed class CommandShellHistoryDecorator(
     CommandHistory history,
     IShellCommand shellCommand) : IShellCommand
@@ -19,8 +21,8 @@ public sealed class CommandShellHistoryDecorator(
     /// <inheritdoc />
     public async Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
+        history.Publish(new HistoryEntry(command.CommandName, command.Arguments));
         var response = await shellCommand.ExecuteAsync(command, pipedInput, token);
-        history.Publish(new HistoryEntry(command.CommandName));
         return response;
     }
 }

@@ -12,12 +12,12 @@ namespace Codecrafters.Shell.History;
 /// </summary>
 public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySubscriber, IDisposable
 {
-    private readonly ConcurrentBag<HistoryEntry> _entries = [];
+    private readonly ConcurrentQueue<HistoryEntry> _entries = [];
     private readonly IDisposable _newEntryDisposable;
     private bool _disposed;
 
     /// <summary>
-    ///     Initialises the history and wires up an internal observer that calls
+    ///     Initializes the history and wires up an internal observer that calls
     ///     <see cref="Publish" /> whenever a <see cref="HistoryEntry" /> is emitted
     ///     through <see cref="NewEntry" />.
     /// </summary>
@@ -35,7 +35,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
     /// <inheritdoc />
     public void Publish(HistoryEntry entry)
     {
-        _entries.Add(entry);
+        _entries.Enqueue(entry);
     }
 
     /// <summary>

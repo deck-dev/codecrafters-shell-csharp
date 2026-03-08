@@ -11,7 +11,12 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     {
         string result = string.Join(
             Environment.NewLine,
-            history.Entries.Select((entry, i) => $"\t{i + 1} {entry.CommandName}"));
+            history.Entries.Select((entry, i) =>
+            {
+                string args = entry.Arguments != null ? " " + string.Join(" ", entry.Arguments) : "";
+                string row = $"   {i + 1} {entry.CommandName}{args}";
+                return row;
+            }));
         return Task.FromResult(new CommandOutput(result + Environment.NewLine));
     }
 }
