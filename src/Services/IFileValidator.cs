@@ -8,7 +8,7 @@ namespace Codecrafters.Shell.Services;
 /// This interface follows the Strategy pattern, allowing different implementations to provide
 /// various file search behaviors (e.g., searching in PATH, current directory, or specific locations).
 /// </remarks>
-public interface IFileStrategy
+public interface IFileValidator
 {
     /// <summary>
     /// Asynchronously searches for the first file matching the specified file path pattern.
@@ -19,5 +19,5 @@ public interface IFileStrategy
     /// A task that represents the asynchronous operation. The task result contains the full path to the first matching file,
     /// or <c>null</c> if no matching file is found.
     /// </returns>
-    Task<string?> FirstOrDefaultAsync(string filePath, CancellationToken cancellationToken = default);
+    Task<string?> ValidateAsync(string filePath, CancellationToken cancellationToken = default);
 }

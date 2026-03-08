@@ -2,10 +2,10 @@
 namespace Codecrafters.Shell.Services;
 
 // <inheritdoc/>
-internal class WindowsFileStrategy : IFileStrategy
+internal class WindowsFileValidator : IFileValidator
 {
     // <inheritdoc/>
-    public Task<string?> FirstOrDefaultAsync(string filePath, CancellationToken cancellationToken = default)
+    public Task<string?> ValidateAsync(string filePath, CancellationToken cancellationToken = default)
     {
         // In Windows, we can execute files with .exe, .cmd, .bat, .com extensions.
         string[] executableExtensions = [".exe", ".cmd", ".bat", ".com"];

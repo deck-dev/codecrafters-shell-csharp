@@ -17,7 +17,7 @@ internal static class Program
             .ConfigureLogging(logging => logging.ClearProviders())
             .ConfigureServices(services =>
             {
-                services.AddSingleton<FileStrategyFactory>();
+                services.AddSingleton<FileValidatorFactory>();
                 services.AddSingleton<Lcp>();
                 services.AddSingleton<BuiltInCommandFetcher>();
                 services.AddSingleton<ExternalCommandFetcher>();

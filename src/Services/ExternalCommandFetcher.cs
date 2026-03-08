@@ -2,7 +2,7 @@
 
 namespace Codecrafters.Shell.Services;
 
-public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
+public sealed class ExternalCommandFetcher(FileValidatorFactory factory)
 {
     private const string PathEnvVariable = "PATH";
     
@@ -23,7 +23,7 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
             try
             {
                 string filePath = Path.Combine(path, commandName);
-                string? cmd = await strategy.FirstOrDefaultAsync(filePath, cancellationToken).ConfigureAwait(false);
+                string? cmd = await strategy.ValidateAsync(filePath, cancellationToken).ConfigureAwait(false);
                 if (cmd is not null)
                     return cmd;
             }
@@ -36,42 +36,7 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
 
         return null;
     }
-
-    /// <summary>
-    /// Searches the <c>PATH</c> directories and returns the file name of the first executable
-    /// whose name starts with the specified prefix.
-    /// </summary>
-    /// <param name="partial">The prefix to match against executable file names.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The file name (without directory) of the first matching executable, or <see langword="null"/> if none is found.</returns>
-    public async Task<string?> FirstThatStartsWithAsync(string partial, CancellationToken cancellationToken = default)
-    {
-        string[] paths = GetSearchPaths();
-        var strategy = factory.Create(Environment.OSVersion.Platform);
-
-        foreach (string path in paths)
-        {
-            try
-            {
-                string? filePath = Directory.GetFiles(path).FirstOrDefault(f => 
-                    Path.GetFileName(f).StartsWith(partial, StringComparison.OrdinalIgnoreCase));
-                if (string.IsNullOrWhiteSpace(filePath))
-                    continue;
-                
-                string? cmd = await strategy.FirstOrDefaultAsync(filePath, cancellationToken).ConfigureAwait(false);
-                if (cmd is not null)
-                    return Path.GetFileName(cmd);
-            }
-            catch
-            {
-                // Ignore exceptions, e.g. if the path doesn't exist,
-                // or we don't have permissions to access it
-            }
-        }
-
-        return null;
-    }
-
+    
     /// <summary>
     /// Searches the <c>PATH</c> directories and returns all executables
     /// whose names start with the specified prefix.
@@ -83,20 +48,23 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
     {
         List<string> commands = [];
         string[] paths = GetSearchPaths();
-        var strategy = factory.Create(Environment.OSVersion.Platform);
+        var fileValidator = factory.Create(Environment.OSVersion.Platform);
 
         foreach (string path in paths)
         {
             try
             {
-                string? filePath = Directory.GetFiles(path).FirstOrDefault(f => 
-                    Path.GetFileName(f).StartsWith(partial, StringComparison.OrdinalIgnoreCase));
-                if (string.IsNullOrWhiteSpace(filePath))
+                string[] filePaths = Directory.GetFiles(path).Where(f =>
+                    Path.GetFileName(f).StartsWith(partial, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (filePaths.Length == 0)
                     continue;
-                
-                string? cmd = await strategy.FirstOrDefaultAsync(filePath, cancellationToken).ConfigureAwait(false);
-                if (cmd is not null)
-                    commands.Add(Path.GetFileName(cmd));
+
+                foreach (string filePath in filePaths)
+                {
+                    string? cmd = await fileValidator.ValidateAsync(filePath, cancellationToken).ConfigureAwait(false);
+                    if (cmd is not null)
+                        commands.Add(Path.GetFileName(cmd));
+                }
             }
             catch
             {

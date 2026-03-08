@@ -50,6 +50,6 @@ public sealed class Lcp
                 ? match
                 : null;
         }
-        return null;
+        return shortest;
     }
 }
