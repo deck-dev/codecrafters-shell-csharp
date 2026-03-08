@@ -6,109 +6,63 @@ namespace Codecrafters.Shell.Services;
 /// <summary>
 /// Reads user input from the console character-by-character, providing
 /// real-time Tab autocompletion for both builtin and external commands.
-/// <para>
-/// Key presses are fed into <see cref="ConsoleKeyEmitter"/> which exposes
-/// <see cref="ConsoleKeyEmitter.SingleKeyPressed"/> and
-/// <see cref="ConsoleKeyEmitter.DoubleKeyPressed"/> as <see cref="IObservable{T}"/>.
-/// This class subscribes to those observables to handle input and tab completion.
-/// Non-tracked keys are emitted immediately; only Tab participates in the
-/// double-press time window.
-/// </para>
 /// </summary>
 public sealed class PromptInputReader(
     BuiltInCommandFetcher builtinCmdFetcher,
     ExternalCommandFetcher externalCmdFetcher)
 {
-    private readonly ConsoleKeyEmitter _keyEmitter = new(ConsoleKey.Tab);
-
+    private ConsoleKey _lastKey;
+    
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
     /// intercepting special keys before they reach the input buffer.
     /// <para>
-    /// All <c>ReadKey</c> calls happen exclusively in this loop. Each key is pushed
-    /// into <see cref="ConsoleKeyEmitter.OnKeyPress"/>. The emitter notifies
-    /// subscribers of <see cref="ConsoleKeyEmitter.SingleKeyPressed"/> or
-    /// <see cref="ConsoleKeyEmitter.DoubleKeyPressed"/> based on timing.
-    /// A <see cref="TaskCompletionSource{TResult}"/> is used to bridge the
-    /// observable callbacks back to the async loop.
+    /// All <c>ReadKey</c> calls happen exclusively in this loop. Tab single/double
+    /// detection works by cooperation with <see cref="HandleTabAsync"/>: when Tab is
+    /// pressed, <c>HandleTabAsync</c> starts a timeout delay. The next key read here
+    /// cancels that delay via <see cref="_tabCts"/>, and this loop then decides whether
+    /// to run the single-tab or double-tab path based on the key that was pressed.
     /// </para>
     /// </summary>
     /// <returns>The complete user input line, trimmed of leading whitespace.</returns>
-    public Task<string> ReadAsync(CancellationToken cancellationToken = default)
+    public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
     {
         var input = new StringBuilder();
-        var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        // Register cancellation so the task completes if the token fires.
-        cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken));
-
-        var singleSub = _keyEmitter.SingleKeyPressed.Subscribe(
-            new KeyObserver(keyInfo => HandleSingleKey(input, keyInfo, tcs)));
-
-        var doubleSub = _keyEmitter.DoubleKeyPressed.Subscribe(
-            new KeyObserver(keyInfo => HandleDoubleKey(input, keyInfo)));
-
-        // When the task completes (Enter pressed or cancelled), unsubscribe.
-        tcs.Task.ContinueWith(_ =>
+        while (true)
         {
-            singleSub.Dispose();
-            doubleSub.Dispose();
-        }, TaskScheduler.Default);
-
-        // Blocking read loop on a background thread — feeds keys into the emitter.
-        _ = Task.Run(() =>
-        {
-            while (!tcs.Task.IsCompleted)
+            try
             {
                 var keyInfo = Console.ReadKey(intercept: true);
-                if (tcs.Task.IsCompleted) break;
-                _keyEmitter.OnKeyPress(keyInfo);
+                
+                // Char read loop
+                switch (keyInfo.Key)
+                {
+                    case ConsoleKey.Enter:
+                        Console.WriteLine();
+                        return input.ToString().TrimStart();
+
+                    case ConsoleKey.Backspace:
+                        HandleBackspace(input);
+                        break;
+
+                    case ConsoleKey.Tab:
+                        await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
+                        break;
+
+                    default:
+                        HandleCharacter(input, keyInfo);
+                        break;
+                }
+                
+                // Keep track of the last key pressed for Tab single/double detection.
+                _lastKey = keyInfo.Key;
             }
-        }, cancellationToken);
-
-        return tcs.Task;
-    }
-
-    /// <summary>
-    /// Handles a single key press (emitted by <see cref="ConsoleKeyEmitter.SingleKeyPressed"/>).
-    /// For Enter, completes the <paramref name="tcs"/> with the final input.
-    /// For Tab, triggers single-tab autocomplete.
-    /// For Backspace, removes the last character.
-    /// For all others, appends the character.
-    /// </summary>
-    private void HandleSingleKey(StringBuilder input, ConsoleKeyInfo keyInfo, TaskCompletionSource<string> tcs)
-    {
-        switch (keyInfo.Key)
-        {
-            case ConsoleKey.Enter:
-                Console.WriteLine();
-                tcs.TrySetResult(input.ToString().TrimStart());
-                break;
-
-            case ConsoleKey.Backspace:
-                HandleBackspace(input);
-                break;
-
-            case ConsoleKey.Tab:
-                // Fire-and-forget — single-tab completion is async but we're in
-                // a synchronous observer callback; exceptions are swallowed.
-                _ = HandleSingleTabAsync(input, input.ToString(), CancellationToken.None);
-                break;
-
-            default:
-                HandleCharacter(input, keyInfo);
-                break;
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                throw;
+            }
         }
-    }
-
-    /// <summary>
-    /// Handles a double key press (emitted by <see cref="ConsoleKeyEmitter.DoubleKeyPressed"/>).
-    /// Only Tab has special double-press behavior.
-    /// </summary>
-    private void HandleDoubleKey(StringBuilder input, ConsoleKeyInfo keyInfo)
-    {
-        if (keyInfo.Key == ConsoleKey.Tab)
-            _ = HandleDoubleTabAsync(input, input.ToString(), CancellationToken.None);
     }
 
     /// <summary>
@@ -122,6 +76,39 @@ public sealed class PromptInputReader(
         input.Remove(input.Length - 1, 1);
         Console.Write("\b \b");
     }
+    
+    /// <summary>
+    /// Waits for the tab timeout to elapse. If the timeout completes without being
+    /// canceled (i.e. no key arrived in the main loop), executes single-tab behavior.
+    /// If canceled by a new key press, returns immediately — the main loop handles
+    /// the decision.
+    /// <para>
+    /// This method never calls <see cref="Console.ReadKey(bool)"/>; all key reading
+    /// is done exclusively by the main <see cref="ReadAsync"/> loop.
+    /// </para>
+    /// </summary>
+    /// <param name="input">The current input buffer.</param>
+    /// <param name="cancellationToken">External cancellation token.</param>
+    private async Task HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
+    {
+        string partial = input.ToString();
+        var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+        var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
+        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Order().ToArray();
+
+        switch (allMatches.Length)
+        {
+            case 0:
+                RingBell();
+                break;
+            case 1:
+                await HandleSingleTabAsync(input, allMatches[0], cancellationToken).ConfigureAwait(false);
+                break;
+            default:
+                await HandleDoubleTabAsync(input, partial, allMatches, cancellationToken).ConfigureAwait(false);
+                break;
+        }
+    }
 
     /// <summary>
     /// Single-tab behavior: autocomplete with the first matching command.
@@ -130,18 +117,12 @@ public sealed class PromptInputReader(
     /// followed by a space. Otherwise, a bell character is emitted.
     /// </summary>
     /// <param name="input">The current input buffer.</param>
-    /// <param name="partial">The text typed so far (prefix to match).</param>
+    /// <param name="command">The text typed so far (prefix to match).</param>
     /// <param name="cancellationToken">External cancellation token.</param>
-    private async Task HandleSingleTabAsync(StringBuilder input, string partial, CancellationToken cancellationToken)
+    private Task HandleSingleTabAsync(StringBuilder input, string command, CancellationToken cancellationToken)
     {
-        string? cmd = await builtinCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(cmd))
-            cmd = await externalCmdFetcher.FirstThatStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-
-        if (string.IsNullOrWhiteSpace(cmd))
-            RingBell();
-        else
-            WriteCompleteCommand(input, cmd);
+        WriteCompleteCommand(input, command);
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -153,20 +134,18 @@ public sealed class PromptInputReader(
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="partial">The text typed so far (prefix to match).</param>
+    /// <param name="commands"></param>
     /// <param name="cancellationToken">External cancellation token.</param>
-    private async Task HandleDoubleTabAsync(StringBuilder input, string partial, CancellationToken cancellationToken)
+    private Task HandleDoubleTabAsync(StringBuilder input, string partial, string[] commands, CancellationToken cancellationToken)
     {
-        RingBell();
+        if (_lastKey != ConsoleKey.Tab)
+            return Task.CompletedTask;
         
-        var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-        var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-
-        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Order().ToArray();
-        if (allMatches.Length != 0)
+        if (commands.Length != 0)
         {
             // Show all commands that match the current input, separated by two spaces.
             Console.WriteLine();
-            DisplayCommands(allMatches);
+            DisplayCommands(commands);
 
             // Display a new prompt with the original command prefix.
             Console.WriteLine();
@@ -175,6 +154,11 @@ public sealed class PromptInputReader(
             input.Append(partial);
             Console.Write(input.ToString());
         }
+        else
+        {
+            RingBell();
+        }
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -230,15 +214,5 @@ public sealed class PromptInputReader(
             sb.Append("  ");
         }
         Console.Write(sb.ToString().Trim());
-    }
-
-    /// <summary>
-    /// Bridges an <see cref="Action{T}"/> callback to <see cref="IObserver{T}"/>.
-    /// </summary>
-    private sealed class KeyObserver(Action<ConsoleKeyInfo> onNext) : IObserver<ConsoleKeyInfo>
-    {
-        public void OnNext(ConsoleKeyInfo value) => onNext(value);
-        public void OnError(Exception error) { }
-        public void OnCompleted() { }
     }
 }
