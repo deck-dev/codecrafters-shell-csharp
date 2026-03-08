@@ -2,6 +2,8 @@
 using System.Text;
 using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Completions;
+using Codecrafters.Shell.Completions.Argument;
+using Codecrafters.Shell.Completions.Command;
 
 namespace Codecrafters.Shell.Services;
 

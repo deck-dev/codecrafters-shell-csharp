@@ -2,7 +2,7 @@
 using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Services;
 
-namespace Codecrafters.Shell.Completions;
+namespace Codecrafters.Shell.Completions.Command;
 
 /// <summary>
 /// Handles Tab-completion for shell commands. Collects matching builtins and
@@ -94,6 +94,7 @@ public sealed class CommandCompletion(
     /// <paramref name="partial"/>, or <see cref="ConsoleKey.None"/> if the
     /// previous key was not Tab.
     /// </returns>
+    
     private static ConsoleKey HandleDoubleTab(StringBuilder input, string partial, ConsoleKey lastKey, string[] commands)
     {
         if (lastKey != ConsoleKey.Tab)
@@ -104,7 +105,7 @@ public sealed class CommandCompletion(
 
         // Show all commands that match the current input, separated by two spaces.
         Console.WriteLine();
-        DisplayCommands(commands);
+        PrintCommands(commands);
 
         // Display a new prompt with the original command prefix.
         Console.WriteLine();
@@ -115,27 +116,6 @@ public sealed class CommandCompletion(
 
         return ConsoleUtils.GetLastKeyOrDefault(partial);
     }
-
-    /// <summary>
-    /// Single-match behavior: clears the current console input and replaces it with
-    /// the completed command followed by a trailing space.
-    /// </summary>
-    /// <param name="input">The current input buffer.</param>
-    /// <param name="cmd">The fully matched command name.</param>
-    /// <returns><see cref="ConsoleKey.Spacebar"/>, reflecting the trailing space appended.</returns>
-    private static ConsoleKey AutoCompleteCommand(StringBuilder input, string cmd)
-    {
-        ConsoleUtils.ClearPrompt(input.Length);
-
-        // Append the completed command and a trailing space to the input buffer, then write it to the console.
-        input.Clear();
-        input.Append(cmd);
-        input.Append(' ');
-        Console.Write(input.ToString());
-
-        return ConsoleKey.Spacebar;
-    }
-
     /// <summary>
     /// Multiple-match behavior: clears the current console input and replaces it
     /// with the longest common prefix (LCP) of all matching commands. Unlike
@@ -161,11 +141,31 @@ public sealed class CommandCompletion(
     }
     
     /// <summary>
+    /// Single-match behavior: clears the current console input and replaces it with
+    /// the completed command followed by a trailing space.
+    /// </summary>
+    /// <param name="input">The current input buffer.</param>
+    /// <param name="cmd">The fully matched command name.</param>
+    /// <returns><see cref="ConsoleKey.Spacebar"/>, reflecting the trailing space appended.</returns>
+    private static ConsoleKey AutoCompleteCommand(StringBuilder input, string cmd)
+    {
+        ConsoleUtils.ClearPrompt(input.Length);
+
+        // Append the completed command and a trailing space to the input buffer, then write it to the console.
+        input.Clear();
+        input.Append(cmd);
+        input.Append(' ');
+        Console.Write(input.ToString());
+
+        return ConsoleKey.Spacebar;
+    }
+    
+    /// <summary>
     /// Writes all matching command names to the console, separated by two spaces.
     /// Trailing whitespace is trimmed from the final output.
     /// </summary>
     /// <param name="commands">The command names to display.</param>
-    private static void DisplayCommands(params string[] commands)
+    private static void PrintCommands(params string[] commands)
     {
         var sb = new StringBuilder();
         foreach (string command in commands)

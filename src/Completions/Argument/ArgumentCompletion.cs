@@ -2,7 +2,7 @@
 using Codecrafters.Shell.Abstractions;
 using Codecrafters.Shell.Services;
 
-namespace Codecrafters.Shell.Completions;
+namespace Codecrafters.Shell.Completions.Argument;
 
 /// <summary>
 /// Handles Tab-completion for shell Arguments. Collects matching builtins and
@@ -65,7 +65,7 @@ public sealed class ArgumentCompletion(
                 lastKey = ConsoleKey.None;
                 break;
             case 1:
-                 lastKey = AutoCompleteArgument(input, prompt, entries.First());
+                 lastKey = AutoCompleteEntry(input, prompt, entries.First());
                  break;
             default:
                 lastKey = HandleDoubleTab(input, prompt, lastKey, entries);
@@ -101,7 +101,7 @@ public sealed class ArgumentCompletion(
 
         // Show all Arguments that match the current input, separated by two spaces.
         Console.WriteLine();
-        DisplayArguments(entries);
+        PrintEntries(entries);
 
         // Display a new prompt with the original Argument prefix.
         Console.WriteLine();
@@ -112,53 +112,11 @@ public sealed class ArgumentCompletion(
 
         return ConsoleUtils.GetLastKeyOrDefault(partial);
     }
-
-    /// <summary>
-    /// Single-match behavior: erases the partial argument (the last token) from the
-    /// console and the input buffer, then appends the fully matched argument.
-    /// For files a trailing space is appended; for directories a trailing
-    /// <see cref="Path.DirectorySeparatorChar"/> is appended so the user can
-    /// continue tab-completing into the directory.
-    /// </summary>
-    /// <param name="input">The current input buffer (full command line).</param>
-    /// <param name="prompt">The partial argument being completed (last token).</param>
-    /// <param name="entry">The matched file-system entry.</param>
-    /// <returns>
-    /// <see cref="ConsoleKey.Spacebar"/> for files;
-    /// the <see cref="ConsoleKey"/> of the separator character for directories.
-    /// </returns>
-    private static ConsoleKey AutoCompleteArgument(StringBuilder input, string prompt, FileSystemInfo entry)
-    {
-        // Erase only the partial argument from the console.
-        ConsoleUtils.ClearPrompt(prompt.Length);
-
-        // Remove the partial argument from the end of the input buffer.
-        input.Remove(input.Length - prompt.Length, prompt.Length);
-
-        string name = PrintEntry(input, entry, out bool isDirectory);
-
-        return isDirectory
-            ? ConsoleUtils.GetLastKeyOrDefault(name)
-            : ConsoleKey.Spacebar;
-    }
-
-    private static string PrintEntry(StringBuilder input, FileSystemInfo entry, out bool isDirectory)
-    {
-        string name = Path.GetRelativePath(Directory.GetCurrentDirectory(), entry.FullName);
-        isDirectory = entry is DirectoryInfo;
-        string suffix = isDirectory ? Path.DirectorySeparatorChar.ToString() : " ";
-
-        // Append the completed argument and the appropriate suffix.
-        input.Append(name);
-        input.Append(suffix);
-        Console.Write(name + suffix);
-        return name;
-    }
-
+    
     /// <summary>
     /// Multiple-match behavior: erases the partial argument from the console and
     /// the input buffer, then appends the longest common prefix (LCP) of all
-    /// matching entries. Unlike <see cref="AutoCompleteArgument"/>, no trailing
+    /// matching entries. Unlike <see cref="AutoCompleteEntry"/>, no trailing
     /// space or separator is appended because the completion is partial.
     /// </summary>
     /// <param name="input">The current input buffer (full command line).</param>
@@ -182,17 +140,62 @@ public sealed class ArgumentCompletion(
 
         return ConsoleUtils.GetLastKeyOrDefault(lcpValue);
     }
+
+    /// <summary>
+    /// Single-match behavior: erases the partial argument (the last token) from the
+    /// console and the input buffer, then appends the fully matched argument.
+    /// For files a trailing space is appended; for directories a trailing
+    /// <see cref="Path.DirectorySeparatorChar"/> is appended so the user can
+    /// continue tab-completing into the directory.
+    /// </summary>
+    /// <param name="input">The current input buffer (full command line).</param>
+    /// <param name="prompt">The partial argument being completed (last token).</param>
+    /// <param name="entry">The matched file-system entry.</param>
+    /// <returns>
+    /// <see cref="ConsoleKey.Spacebar"/> for files;
+    /// the <see cref="ConsoleKey"/> of the separator character for directories.
+    /// </returns>
+    private static ConsoleKey AutoCompleteEntry(StringBuilder input, string prompt, FileSystemInfo entry)
+    {
+        // Erase only the partial argument from the console.
+        ConsoleUtils.ClearPrompt(prompt.Length);
+
+        // Remove the partial argument from the end of the input buffer.
+        input.Remove(input.Length - prompt.Length, prompt.Length);
+
+        string name = PrintEntry(input, entry, out bool isDirectory);
+
+        return isDirectory
+            ? ConsoleUtils.GetLastKeyOrDefault(name)
+            : ConsoleKey.Spacebar;
+    }
     
     /// <summary>
     /// Writes all matching Argument names to the console, separated by two spaces.
     /// Trailing whitespace is trimmed from the final output.
     /// </summary>
     /// <param name="args">The Argument names to display.</param>
-    private static void DisplayArguments(params FileSystemInfo[] args)
+    private static void PrintEntries(params FileSystemInfo[] args)
     {
         var sb = new StringBuilder();
-        foreach (FileSystemInfo arg in args)
-           PrintEntry(sb, arg, out _);
+        foreach (var entry in args)
+        {
+           PrintEntry(sb, entry, out _);
+           sb.Append(' ');
+        }
         Console.Write(sb.ToString().Trim());
+    }
+    
+    private static string PrintEntry(StringBuilder input, FileSystemInfo entry, out bool isDirectory)
+    {
+        string name = Path.GetRelativePath(Directory.GetCurrentDirectory(), entry.FullName);
+        isDirectory = entry is DirectoryInfo;
+        string suffix = isDirectory ? Path.DirectorySeparatorChar.ToString() : " ";
+
+        // Append the completed argument and the appropriate suffix.
+        input.Append(name);
+        input.Append(suffix);
+        Console.Write(name + suffix);
+        return name;
     }
 }

@@ -1,3 +1,3 @@
-﻿namespace Codecrafters.Shell.Completions;
+﻿namespace Codecrafters.Shell.Completions.Argument;
 
 public sealed record ArgumentCompletionResponse(ConsoleKey LastChar);
