@@ -171,21 +171,33 @@ public sealed class ArgumentCompletion(
     }
     
     /// <summary>
-    /// Writes all matching Argument names to the console, separated by two spaces.
+    /// Writes all matching entry names to the console, separated by two spaces.
+    /// Only the file/directory name is displayed (not the full relative path).
     /// Trailing whitespace is trimmed from the final output.
     /// </summary>
-    /// <param name="args">The Argument names to display.</param>
-    private static void PrintEntries(params FileSystemInfo[] args)
+    /// <param name="entries">The file-system entries to display.</param>
+    private static void PrintEntries(params FileSystemInfo[] entries)
     {
         var sb = new StringBuilder();
-        foreach (var entry in args)
+        foreach (var entry in entries)
         {
-           PrintEntry(sb, entry, out _);
-           sb.Append(' ');
+            sb.Append(entry.Name);
+            if (entry is DirectoryInfo)
+                sb.Append(Path.DirectorySeparatorChar);
+            sb.Append("  ");
         }
-        Console.Write(sb.ToString().Trim());
+        Console.Write(sb.ToString().TrimEnd());
     }
     
+    /// <summary>
+    /// Appends the relative path of the entry (plus a trailing separator for
+    /// directories or a space for files) to <paramref name="input"/> and writes
+    /// the same text to the console.
+    /// </summary>
+    /// <param name="input">The buffer to append to.</param>
+    /// <param name="entry">The matched file-system entry.</param>
+    /// <param name="isDirectory">Set to <c>true</c> when the entry is a directory.</param>
+    /// <returns>The relative path (without the trailing suffix).</returns>
     private static string PrintEntry(StringBuilder input, FileSystemInfo entry, out bool isDirectory)
     {
         string name = Path.GetRelativePath(Directory.GetCurrentDirectory(), entry.FullName);
