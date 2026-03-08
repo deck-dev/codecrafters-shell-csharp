@@ -12,6 +12,9 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     {
         if (ReadHistoryFromFile(command))
             return Task.FromResult(new CommandOutput());
+        
+        if (WriteHistoryToFile(command))
+            return Task.FromResult(new CommandOutput());
 
         int numEntries = GetMaxNumberOfEntries(command);
 
@@ -33,12 +36,25 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
         int numEntries = numPar is not null ? int.Parse(numPar) : -1;
         return numEntries;
     }
+    
+    private bool WriteHistoryToFile(CommandCall command)
+    {
+        // Read the optional -w flag, which indicates that the content of history should be append to file.
+        int index = command.Arguments.IndexOf("-w");
+        if (index <= -1 || (index + 1) >= command.Arguments.Count) 
+            return false;
+        
+        string fileName = command.Arguments[index + 1];
+        string[] rows = history.GetLastEntries().Select(entry => entry.Stringify()).ToArray();
+        File.WriteAllLines(fileName, rows);
+        return true;
+    }
 
     private bool ReadHistoryFromFile(CommandCall command)
     {
         // Read the optional -r flag, which indicates that the content of file should be appended to history.
         int index = command.Arguments.IndexOf("-r");
-        if (index <= -1 || (index + 1) > command.Arguments.Count - 1) 
+        if (index <= -1 || (index + 1) >= command.Arguments.Count) 
             return false;
         
         string fileName = command.Arguments[index + 1];

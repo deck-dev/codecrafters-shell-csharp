@@ -91,7 +91,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         _disposed = true;
     }
 
-    public IEnumerable<HistoryEntry> GetLastEntries(int? numEntries)
+    public IEnumerable<HistoryEntry> GetLastEntries(int? numEntries = null)
     {
         return numEntries is > 0 ? _entries.TakeLast(numEntries.Value) : _entries;
     }
