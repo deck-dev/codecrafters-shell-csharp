@@ -16,6 +16,7 @@ namespace Codecrafters.Shell.Completions;
 /// </list>
 /// </summary>
 public sealed class ArgumentCompletion(
+    FileFetcher fileFetcher,
     Lcp lcp) : ICommand<ArgumentCompletionRequest, ArgumentCompletionResponse>
 {
     /// <summary>
@@ -42,7 +43,7 @@ public sealed class ArgumentCompletion(
         var lastKey = request.LastKey;
         string prompt = request.Prompt;
         
-        string[] filenames = GetFilenamesThatStartsWith(prompt);
+        string[] filenames = fileFetcher.GetFilenamesThatStartsWith(prompt);
 
         // Try to extract the longest common prefix (LCP) among all matches.
         // If an LCP exists that is longer than the current input, complete to the LCP instead of the full Argument.
@@ -78,22 +79,7 @@ public sealed class ArgumentCompletion(
         var response = new ArgumentCompletionResponse(lastKey);
         return Task.FromResult(response);
     }
-
-    private static string[] GetFilenamesThatStartsWith(string prompt)
-    {
-        // Split the prompt into a directory part and a filename prefix.
-        // If the prompt contains no directory separator, search the current directory.
-        string searchDir = Path.GetDirectoryName(prompt) is { Length: > 0 } dir
-            ? Path.GetFullPath(dir)
-            : Directory.GetCurrentDirectory();
-        string filePrefix = Path.GetFileName(prompt);
-
-        string[] filenames = Directory.Exists(searchDir)
-            ? Directory.GetFiles(searchDir, $"{filePrefix}*")
-            : [];
-        return filenames.Select(Path.GetFileName).Where(f => !string.IsNullOrWhiteSpace(f)).ToArray()!;
-    }
-
+    
     /// <summary>
     /// Double-tab behavior: if <paramref name="lastKey"/> is <see cref="ConsoleKey.Tab"/>,
     /// displays all matching Arguments separated by two spaces, then re-displays the

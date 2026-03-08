@@ -19,6 +19,7 @@ internal static class Program
             {
                 services.AddSingleton<FileValidatorFactory>();
                 services.AddSingleton<Lcp>();
+                services.AddSingleton<FileFetcher>();
                 services.AddSingleton<BuiltInCommandFetcher>();
                 services.AddSingleton<ExternalCommandFetcher>();
                 services.AddSingleton<PromptInputReader>();
