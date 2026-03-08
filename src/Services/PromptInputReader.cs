@@ -11,24 +11,7 @@ public sealed class PromptInputReader(
     BuiltInCommandFetcher builtinCmdFetcher,
     ExternalCommandFetcher externalCmdFetcher)
 {
-    /// <summary>
-    /// Duration to wait after the first Tab press before treating it as a single-tab action.
-    /// If a second Tab arrives within this window it is treated as a double-tab.
-    /// </summary>
-    private static readonly TimeSpan TabTimeout = TimeSpan.FromMilliseconds(200);
-
-    /// <summary>
-    /// Cancellation source used to signal <see cref="HandleTabAsync"/> that a new key
-    /// has arrived in the main read loop, aborting the tab-timeout wait.
-    /// <c>null</c> when no tab timeout is in progress.
-    /// </summary>
-    private CancellationTokenSource? _tabCts;
-
-    /// <summary>
-    /// The partial input captured at the moment the first Tab was pressed.
-    /// Used by the main loop to decide between single-tab and double-tab after cancellation.
-    /// </summary>
-    private string _tabPartial = string.Empty;
+    private ConsoleKey _lastKey = default;
     
     /// <summary>
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
@@ -45,21 +28,11 @@ public sealed class PromptInputReader(
     public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
     {
         var input = new StringBuilder();
-        bool awaitingSecondTab = false;
-
         while (true)
         {
             try
             {
                 var keyInfo = Console.ReadKey(intercept: true);
-
-                // Handle second tab
-                if (awaitingSecondTab)
-                {
-                    awaitingSecondTab = false;
-                    if (await HandleAwaitingSecondTabAsync(input, keyInfo, cancellationToken).ConfigureAwait(false))
-                        continue;
-                }
                 
                 // Char read loop
                 switch (keyInfo.Key)
@@ -73,20 +46,16 @@ public sealed class PromptInputReader(
                         break;
 
                     case ConsoleKey.Tab:
-                        _tabPartial = input.ToString();
-                        awaitingSecondTab = true;
-                        // Fire-and-forget: if the timeout elapses without being cancelled,
-                        // HandleTabAsync executes single-tab and clears the flag.
-                        _ = HandleTabAsync(input, cancellationToken).ContinueWith(_ =>
-                        {
-                            awaitingSecondTab = false;
-                        }, TaskScheduler.Default);
+                        await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
                         break;
 
                     default:
                         HandleCharacter(input, keyInfo);
                         break;
                 }
+                
+                // Keep track of the last key pressed for Tab single/double detection.
+                _lastKey = keyInfo.Key;
             }
             catch (Exception e)
             {
@@ -94,54 +63,6 @@ public sealed class PromptInputReader(
                 throw;
             }
         }
-    }
-
-    /// <summary>
-    /// Cancels the in-flight tab timeout and disposes the <see cref="_tabCts"/>.
-    /// </summary>
-    private async Task CancelTabTimeoutAsync()
-    {
-        if (_tabCts is not null)
-        {
-            await _tabCts.CancelAsync().ConfigureAwait(false);
-            _tabCts.Dispose();
-            _tabCts = null;
-        }
-    }
-
-    /// <summary>
-    /// Handles a key press that arrived while awaiting a potential second Tab.
-    /// Cancels the tab-timeout delay, then decides:
-    /// <list type="bullet">
-    ///   <item>If the key is another Tab → executes double-tab behavior and returns <c>true</c>
-    ///         (signaling the caller to <c>continue</c> the loop).</item>
-    ///   <item>Otherwise → executes single-tab behavior and returns <c>false</c>
-    ///         so the caller falls through to normal key handling.</item>
-    /// </list>
-    /// </summary>
-    /// <param name="input">The current input buffer.</param>
-    /// <param name="keyInfo">The key that was just pressed.</param>
-    /// <param name="cancellationToken">External cancellation token.</param>
-    /// <returns>
-    /// <c>true</c> if the key was fully consumed (double-tab); <c>false</c> if the
-    /// caller should still process the key normally after single-tab completion.
-    /// </returns>
-    private async Task<bool> HandleAwaitingSecondTabAsync(
-        StringBuilder input, ConsoleKeyInfo keyInfo, CancellationToken cancellationToken)
-    {
-        // Cancel the timeout so HandleTabAsync returns without triggering single-tab.
-        await CancelTabTimeoutAsync().ConfigureAwait(false);
-
-        if (keyInfo.Key == ConsoleKey.Tab)
-        {
-            // Second Tab within the window → double-tab.
-            await HandleDoubleTabAsync(input, _tabPartial, cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-
-        // Non-Tab key within the window → single-tab, then let the caller process the key.
-        await HandleSingleTabAsync(input, _tabPartial, cancellationToken).ConfigureAwait(false);
-        return false;
     }
 
     /// <summary>
@@ -170,28 +91,10 @@ public sealed class PromptInputReader(
     /// <param name="cancellationToken">External cancellation token.</param>
     private async Task HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
     {
-        _tabCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        string partial = _tabPartial;
-
-        try
-        {
-            await Task.Delay(TabTimeout, _tabCts.Token).ConfigureAwait(false);
-
-            // Timeout elapsed without cancellation → single-tab.
-            await HandleSingleTabAsync(input, partial, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            // Canceled by the main loop — it will handle single/double tab decision.
-        }
-        finally
-        {
-            if (_tabCts is not null)
-            {
-                _tabCts.Dispose();
-                _tabCts = null;
-            }
-        }
+        if (_lastKey == ConsoleKey.Tab)
+            await HandleDoubleTabAsync(input, input.ToString(), cancellationToken).ConfigureAwait(false);
+        else
+            RingBell();
     }
 
     /// <summary>
