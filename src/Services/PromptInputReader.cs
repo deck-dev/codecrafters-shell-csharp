@@ -17,11 +17,16 @@ public sealed class PromptInputReader(
     /// Reads user input character-by-character using <see cref="Console.ReadKey(bool)"/>,
     /// intercepting special keys before they reach the input buffer.
     /// <para>
-    /// All <c>ReadKey</c> calls happen exclusively in this loop. Tab single/double
-    /// detection works by cooperation with <see cref="HandleTabAsync"/>: when Tab is
-    /// pressed, <c>HandleTabAsync</c> starts a timeout delay. The next key read here
-    /// cancels that delay via <see cref="_tabCts"/>, and this loop then decides whether
-    /// to run the single-tab or double-tab path based on the key that was pressed.
+    /// <b>Tab</b> triggers autocompletion via <see cref="HandleTabAsync"/>. When a
+    /// single match is found the input is completed immediately. When multiple matches
+    /// exist, a second consecutive Tab (detected through <see cref="_lastKey"/>) displays
+    /// all candidates. No match emits a bell character (<c>\x07</c>).
+    /// </para>
+    /// <para>
+    /// <b>Backspace</b> removes the last character from the current input.
+    /// </para>
+    /// <para>
+    /// <b>Enter</b> finalizes the input and returns the trimmed result.
     /// </para>
     /// </summary>
     /// <returns>The complete user input line, trimmed of leading whitespace.</returns>
@@ -78,14 +83,17 @@ public sealed class PromptInputReader(
     }
     
     /// <summary>
-    /// Waits for the tab timeout to elapse. If the timeout completes without being
-    /// canceled (i.e. no key arrived in the main loop), executes single-tab behavior.
-    /// If canceled by a new key press, returns immediately — the main loop handles
-    /// the decision.
-    /// <para>
-    /// This method never calls <see cref="Console.ReadKey(bool)"/>; all key reading
-    /// is done exclusively by the main <see cref="ReadAsync"/> loop.
-    /// </para>
+    /// Handles a Tab key press by collecting all matching commands (builtins and
+    /// external) and branching on the number of matches:
+    /// <list type="bullet">
+    ///   <item><b>0 matches</b> — emits a bell character.</item>
+    ///   <item><b>1 match</b> — autocompletes the input with the single match via
+    ///         <see cref="HandleSingleTab"/>.</item>
+    ///   <item><b>2+ matches</b> — if the previous key was also Tab (detected via
+    ///         <see cref="_lastKey"/>), displays all candidates via
+    ///         <see cref="HandleDoubleTab"/>; otherwise does nothing (waits for a
+    ///         second Tab).</item>
+    /// </list>
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cancellationToken">External cancellation token.</param>
@@ -102,63 +110,51 @@ public sealed class PromptInputReader(
                 RingBell();
                 break;
             case 1:
-                await HandleSingleTabAsync(input, allMatches[0], cancellationToken).ConfigureAwait(false);
+                HandleSingleTab(input, allMatches[0]);
                 break;
             default:
-                await HandleDoubleTabAsync(input, partial, allMatches, cancellationToken).ConfigureAwait(false);
+                HandleDoubleTab(input, partial, allMatches);
                 break;
         }
     }
 
     /// <summary>
-    /// Single-tab behavior: autocomplete with the first matching command.
-    /// Searches builtins first, then external commands in <c>PATH</c>.
-    /// If a match is found the prompt is replaced with the full command name
-    /// followed by a space. Otherwise, a bell character is emitted.
+    /// Single-tab behavior: replaces the current input with the matched command
+    /// followed by a trailing space via <see cref="WriteCompleteCommand"/>.
     /// </summary>
     /// <param name="input">The current input buffer.</param>
-    /// <param name="command">The text typed so far (prefix to match).</param>
-    /// <param name="cancellationToken">External cancellation token.</param>
-    private Task HandleSingleTabAsync(StringBuilder input, string command, CancellationToken cancellationToken)
+    /// <param name="command">The fully matched command name.</param>
+    private void HandleSingleTab(StringBuilder input, string command)
     {
         WriteCompleteCommand(input, command);
-        return Task.CompletedTask;
     }
 
     /// <summary>
-    /// Double-tab behavior: display all matching commands.
-    /// Collects matches from both builtins and external commands, sorts them,
-    /// prints them separated by two spaces, then re-displays the prompt with
-    /// the original prefix so the user can continue typing.
-    /// If no matches exist a bell character is emitted.
+    /// Double-tab behavior: if the previous key was also Tab (detected via
+    /// <see cref="_lastKey"/>), displays all matching commands separated by two spaces,
+    /// then re-displays the prompt with the original prefix so the user can continue
+    /// typing. If no matches exist a bell character is emitted.
+    /// Does nothing when the previous key was not Tab.
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="partial">The text typed so far (prefix to match).</param>
-    /// <param name="commands"></param>
-    /// <param name="cancellationToken">External cancellation token.</param>
-    private Task HandleDoubleTabAsync(StringBuilder input, string partial, string[] commands, CancellationToken cancellationToken)
+    /// <param name="commands">The sorted array of all matching command names.</param>
+    private void HandleDoubleTab(StringBuilder input, string partial, string[] commands)
     {
         if (_lastKey != ConsoleKey.Tab)
-            return Task.CompletedTask;
+            return;
+        RingBell();
         
-        if (commands.Length != 0)
-        {
-            // Show all commands that match the current input, separated by two spaces.
-            Console.WriteLine();
-            DisplayCommands(commands);
+        // Show all commands that match the current input, separated by two spaces.
+        Console.WriteLine();
+        DisplayCommands(commands);
 
-            // Display a new prompt with the original command prefix.
-            Console.WriteLine();
-            Console.Write("$ ");
-            input.Clear();
-            input.Append(partial);
-            Console.Write(input.ToString());
-        }
-        else
-        {
-            RingBell();
-        }
-        return Task.CompletedTask;
+        // Display a new prompt with the original command prefix.
+        Console.WriteLine();
+        Console.Write("$ ");
+        input.Clear();
+        input.Append(partial);
+        Console.Write(input.ToString());
     }
 
     /// <summary>
