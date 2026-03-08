@@ -24,10 +24,21 @@ public sealed class FileSystemFetcher
             : Directory.GetCurrentDirectory();
         string searchPattern = Path.GetFileName(prompt);
 
-        if (!Directory.Exists(searchDir))
-            return [];
+        // Search the target directory first; if nothing is found, traverse up
+        // through parent directories until a match is found or the root is reached.
+        var current = new DirectoryInfo(searchDir);
+        while (current is not null)
+        {
+            if (current.Exists)
+            {
+                var results = current.GetFileSystemInfos($"{searchPattern}*");
+                if (results.Length > 0)
+                    return results;
+            }
 
-        var directory = new DirectoryInfo(searchDir);
-        return directory.GetFileSystemInfos($"{searchPattern}*");
+            current = current.Parent;
+        }
+
+        return [];
     }
 }
