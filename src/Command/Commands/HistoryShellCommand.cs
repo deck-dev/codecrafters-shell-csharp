@@ -12,6 +12,9 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     {
         int numEntries = -1;
         _ = command.Arguments.Count != 0 && int.TryParse(command.Arguments.First(), out numEntries);
+
+        if (command.Arguments.Any(arg => arg.Equals("-r")))
+            return Task.FromResult(new CommandOutput());
         
         string result = string.Join(
             Environment.NewLine,
