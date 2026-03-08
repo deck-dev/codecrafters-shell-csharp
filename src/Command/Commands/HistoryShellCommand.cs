@@ -11,8 +11,7 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
         int numEntries = -1;
-        if (command.Arguments.Count != 0 && !int.TryParse(command.Arguments.First(), out numEntries))
-            throw new ShellCommandException("Invalid number of arguments. Usage: history <numEntries>");
+        _ = command.Arguments.Count != 0 && int.TryParse(command.Arguments.First(), out numEntries);
         
         string result = string.Join(
             Environment.NewLine,
