@@ -103,7 +103,7 @@ public sealed class PromptInputReader(
         string partial = input.ToString();
         var builtInMatches = await builtinCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
         var externalMatches = await externalCmdFetcher.WhereStartsWithAsync(partial, cancellationToken).ConfigureAwait(false);
-        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Order().ToArray();
+        string[] allMatches = builtInMatches.ToArray().Concat(externalMatches).Distinct().Order().ToArray();
 
         switch (allMatches.Length)
         {
@@ -111,8 +111,7 @@ public sealed class PromptInputReader(
                 RingBell();
                 return null;
             case 1:
-                HandleSingleTab(input, allMatches[0]);
-                return null;
+                return HandleSingleTab(input, allMatches[0]);
             default:
                 if(_lastKey != ConsoleKey.Tab)
                     RingBell();
@@ -126,9 +125,9 @@ public sealed class PromptInputReader(
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="command">The fully matched command name.</param>
-    private void HandleSingleTab(StringBuilder input, string command)
+    private ConsoleKey? HandleSingleTab(StringBuilder input, string command)
     {
-        AutoCompleteCommand(input, command);
+        return AutoCompleteCommand(input, command);
     }
 
     /// <summary>
@@ -175,7 +174,7 @@ public sealed class PromptInputReader(
     /// </summary>
     /// <param name="input">The current input buffer.</param>
     /// <param name="cmd">The fully matched command name.</param>
-    private static void AutoCompleteCommand(StringBuilder input, string cmd)
+    private static ConsoleKey? AutoCompleteCommand(StringBuilder input, string cmd)
     {
         // Erase current input from console
         Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
@@ -185,6 +184,8 @@ public sealed class PromptInputReader(
         input.Append(cmd);
         input.Append(' ');
         Console.Write(input.ToString());
+        
+        return ConsoleKey.Spacebar;
     }
 
     /// <summary>
