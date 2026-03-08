@@ -29,11 +29,11 @@ public sealed class App(
                 var prompt = new PromptParser().Parse(tokens);
 
                 bool shouldExit = await pipelineExecutor.ExecuteAsync(prompt, token);
-                if (shouldExit)
-                {
-                    commandHistory.SaveHistory();
-                    return;
-                }
+                if (!shouldExit)
+                    continue;
+                
+                commandHistory.SaveHistory();
+                return;
             }
             catch (OperationCanceledException)
             {
