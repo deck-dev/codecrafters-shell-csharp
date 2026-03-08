@@ -41,7 +41,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         
         return _entries.IsEmpty
             ? null
-            : _entries.ElementAt(_currentIndex--);
+            : _entries.ElementAt(_currentIndex++);
     }
     
     public HistoryEntry? Previous()
@@ -50,7 +50,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         
         return _entries.IsEmpty
             ? null
-            : _entries.ElementAt(_currentIndex++);
+            : _entries.ElementAt(_currentIndex--);
     }
 
     /// <inheritdoc />
