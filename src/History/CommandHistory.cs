@@ -35,6 +35,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
     /// <inheritdoc />
     public void Publish(HistoryEntry entry)
     {
+        entry.Number = _entries.Count + 1;
         _entries.Enqueue(entry);
     }
 
@@ -84,8 +85,8 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         _disposed = true;
     }
 
-    public IEnumerable<HistoryEntry> GetLastEntries(int numEntries)
+    public IEnumerable<HistoryEntry> GetLastEntries(int? numEntries)
     {
-        return numEntries <= 0 ? Entries : Entries.TakeLast(numEntries);
+        return numEntries is > 0 ? Entries.TakeLast(numEntries.Value) : Entries;
     }
 }
