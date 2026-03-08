@@ -141,9 +141,10 @@ public sealed class PromptInputReader(
     /// <param name="commands">The sorted array of all matching command names.</param>
     private void HandleDoubleTab(StringBuilder input, string partial, string[] commands)
     {
+        RingBell();
+        
         if (_lastKey != ConsoleKey.Tab)
             return;
-        RingBell();
         
         // Show all commands that match the current input, separated by two spaces.
         Console.WriteLine();
