@@ -43,36 +43,29 @@ public sealed class ArgumentCompletion(
         var lastKey = request.LastKey;
         string prompt = request.Prompt;
         
-        string[] filenames = fileSystemFetcher.GetEntriesThatStartsWith(prompt);
+        var entries = fileSystemFetcher.GetEntriesThatStartsWith(prompt);
+        string[] names = entries.Select(e => e.Name).ToArray();
 
         // Try to extract the longest common prefix (LCP) among all matches.
         // If an LCP exists that is longer than the current input, complete to the LCP instead of the full Argument.
-        if (filenames.Length > 1)
+        if (names.Length > 1)
         {
-            string? lcpMatch = lcp.Extract(filenames);
+            string? lcpMatch = lcp.Extract(names);
             if (!string.IsNullOrWhiteSpace(lcpMatch))
-                lastKey = AutoCompleteLcp(input, lcpMatch);
+                lastKey = AutoCompleteLcp(input, prompt, lcpMatch);
         }
 
         // No matches: emit a bell character.
         // One match: complete the Argument immediately.
         // Multiple matches: if previous key was Tab, display all matches; otherwise, emit a bell character.
-        switch (filenames.Length)
+        switch (entries.Length)
         {
             case 0:
                 ConsoleUtils.RingBell();
                 lastKey = ConsoleKey.None;
                 break;
-            // case 1:
-            //     lastKey = AutoCompleteArgument(input, filenames.First());
-            //     break;
-            // default:
-            //     if (lastKey != ConsoleKey.Tab)
-            //         ConsoleUtils.RingBell();
-            //     lastKey = HandleDoubleTab(input, prompt, lastKey, filenames);
-            //     break;
             default:
-                 lastKey = AutoCompleteArgument(input, prompt, filenames.First());
+                 lastKey = AutoCompleteArgument(input, prompt, entries.First());
                  break;
         }
         
@@ -116,15 +109,19 @@ public sealed class ArgumentCompletion(
 
     /// <summary>
     /// Single-match behavior: erases the partial argument (the last token) from the
-    /// console and the input buffer, then appends the fully matched argument followed
-    /// by a trailing space. The rest of the command line (before the last argument) is
-    /// left intact.
+    /// console and the input buffer, then appends the fully matched argument.
+    /// For files a trailing space is appended; for directories a trailing
+    /// <see cref="Path.DirectorySeparatorChar"/> is appended so the user can
+    /// continue tab-completing into the directory.
     /// </summary>
     /// <param name="input">The current input buffer (full command line).</param>
     /// <param name="prompt">The partial argument being completed (last token).</param>
-    /// <param name="fullArgument">The fully matched argument name.</param>
-    /// <returns><see cref="ConsoleKey.Spacebar"/>, reflecting the trailing space appended.</returns>
-    private static ConsoleKey AutoCompleteArgument(StringBuilder input, string prompt, string fullArgument)
+    /// <param name="entry">The matched file-system entry.</param>
+    /// <returns>
+    /// <see cref="ConsoleKey.Spacebar"/> for files;
+    /// the <see cref="ConsoleKey"/> of the separator character for directories.
+    /// </returns>
+    private static ConsoleKey AutoCompleteArgument(StringBuilder input, string prompt, FileSystemInfo entry)
     {
         // Erase only the partial argument from the console.
         ConsoleUtils.ClearPrompt(prompt.Length);
@@ -132,36 +129,46 @@ public sealed class ArgumentCompletion(
         // Remove the partial argument from the end of the input buffer.
         input.Remove(input.Length - prompt.Length, prompt.Length);
 
-        // Append the completed argument and a trailing space.
-        input.Append(fullArgument);
-        input.Append(' ');
-        Console.Write(fullArgument + " ");
+        string name = entry.Name;
+        bool isDirectory = entry is DirectoryInfo;
+        string suffix = isDirectory ? Path.DirectorySeparatorChar.ToString() : " ";
 
-        return ConsoleKey.Spacebar;
+        // Append the completed argument and the appropriate suffix.
+        input.Append(name);
+        input.Append(suffix);
+        Console.Write(name + suffix);
+
+        return isDirectory
+            ? ConsoleUtils.GetLastKeyOrDefault(name)
+            : ConsoleKey.Spacebar;
     }
 
     /// <summary>
-    /// Multiple-match behavior: clears the current console input and replaces it
-    /// with the longest common prefix (LCP) of all matching Arguments. Unlike
-    /// <see cref="AutoCompleteArgument"/>, no trailing space is appended because the
-    /// completion is partial.
+    /// Multiple-match behavior: erases the partial argument from the console and
+    /// the input buffer, then appends the longest common prefix (LCP) of all
+    /// matching entries. Unlike <see cref="AutoCompleteArgument"/>, no trailing
+    /// space or separator is appended because the completion is partial.
     /// </summary>
-    /// <param name="input">The current input buffer.</param>
-    /// <param name="lcp">The longest common prefix shared by all matching Arguments.</param>
+    /// <param name="input">The current input buffer (full command line).</param>
+    /// <param name="prompt">The partial argument being completed (last token).</param>
+    /// <param name="lcpValue">The longest common prefix shared by all matching entries.</param>
     /// <returns>
     /// The <see cref="ConsoleKey"/> corresponding to the last character of
-    /// <paramref name="lcp"/>, or <see cref="ConsoleKey.None"/> if it cannot be parsed.
+    /// <paramref name="lcpValue"/>, or <see cref="ConsoleKey.None"/> if it cannot be parsed.
     /// </returns>
-    private static ConsoleKey AutoCompleteLcp(StringBuilder input, string lcp)
+    private static ConsoleKey AutoCompleteLcp(StringBuilder input, string prompt, string lcpValue)
     {
-        ConsoleUtils.ClearPrompt(input.Length);
+        // Erase only the partial argument from the console.
+        ConsoleUtils.ClearPrompt(prompt.Length);
 
-        // Append the completed Argument and a trailing space to the input buffer, then write it to the console.
-        input.Clear();
-        input.Append(lcp);
-        Console.Write(input.ToString());
+        // Remove the partial argument from the end of the input buffer.
+        input.Remove(input.Length - prompt.Length, prompt.Length);
 
-        return ConsoleUtils.GetLastKeyOrDefault(lcp);
+        // Append the LCP (no trailing space — completion is partial).
+        input.Append(lcpValue);
+        Console.Write(lcpValue);
+
+        return ConsoleUtils.GetLastKeyOrDefault(lcpValue);
     }
     
     /// <summary>
