@@ -37,7 +37,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
 
     public HistoryEntry? Next()
     {
-        _currentIndex = Math.Clamp(--_currentIndex, 0, _entries.Count - 1);
+        _currentIndex = Math.Clamp(++_currentIndex, 0, _entries.Count - 1);
         
         return _entries.IsEmpty
             ? null
@@ -46,7 +46,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
     
     public HistoryEntry? Previous()
     {
-        _currentIndex = Math.Clamp(++_currentIndex, 0, _entries.Count - 1);
+        _currentIndex = Math.Clamp(--_currentIndex, 0, _entries.Count - 1);
         
         return _entries.IsEmpty
             ? null
