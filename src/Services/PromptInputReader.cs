@@ -91,7 +91,7 @@ public sealed class PromptInputReader(CommandMediator mediator)
     /// <param name="cancellationToken">External cancellation token.</param>
     private async Task<ConsoleKey> HandleTabAsync(StringBuilder input, CancellationToken cancellationToken)
     {
-        string[] args = input.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] args = input.ToString().Split(' ');
 
         switch (args.Length)
         {
