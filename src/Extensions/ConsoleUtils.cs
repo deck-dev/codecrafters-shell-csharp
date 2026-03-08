@@ -15,6 +15,18 @@ public static class ConsoleUtils
     }
     
     /// <summary>
+    /// Display a new prompt with the complete input as it was before.
+    /// </summary>
+    /// <param name="prompt"></param>
+    public static void WritePrompt(string prompt)
+    {
+
+        Console.WriteLine();
+        Console.Write("$ ");
+        Console.Write(prompt);
+    }
+    
+    /// <summary>
     /// Converts the last character of <paramref name="text"/> to a
     /// <see cref="ConsoleKey"/> value. Used to track the most recent key so that
     /// consecutive Tab presses can be detected.

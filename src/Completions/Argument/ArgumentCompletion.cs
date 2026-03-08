@@ -104,10 +104,7 @@ public sealed class ArgumentCompletion(
         Console.WriteLine();
         PrintEntries(entries);
 
-        // Display a new prompt with the complete input as it was before.
-        Console.WriteLine();
-        Console.Write("$ ");
-        Console.Write(input.ToString());
+        ConsoleUtils.WritePrompt(input.ToString());
 
         return ConsoleUtils.GetLastKeyOrDefault(partial);
     }

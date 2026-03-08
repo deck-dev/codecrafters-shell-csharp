@@ -106,16 +106,11 @@ public sealed class CommandCompletion(
         Console.WriteLine();
         PrintCommands(commands);
 
-        // Display a new prompt with the original command prefix.
-        Console.WriteLine();
-        Console.Write("$ ");
-        input.Clear();
-        input.Append(partial);
-        Console.Write(input.ToString());
+        ConsoleUtils.WritePrompt(input.ToString());
 
         return ConsoleUtils.GetLastKeyOrDefault(partial);
     }
-   
+
     /// <summary>
     /// Multiple-match behavior: clears the current console input and replaces it
     /// with the longest common prefix (LCP) of all matching commands. Unlike
