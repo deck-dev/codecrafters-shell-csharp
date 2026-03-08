@@ -18,7 +18,7 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
             history.Entries.TakeLast(numEntries).Select((entry, i) =>
             {
                 string args = entry.Arguments != null ? " " + string.Join(" ", entry.Arguments) : "";
-                string row = $"   {i + 1} {entry.CommandName}{args}";
+                string row = $"   {i + 1 + numEntries} {entry.CommandName}{args}";
                 return row;
             }));
         return Task.FromResult(new CommandOutput(result + Environment.NewLine));
