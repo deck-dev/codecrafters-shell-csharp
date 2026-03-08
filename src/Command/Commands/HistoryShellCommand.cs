@@ -11,7 +11,7 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
         if (ReadHistoryFromFile(command))
-            return Task.FromResult(new  CommandOutput());
+            return Task.FromResult(new CommandOutput());
 
         int numEntries = GetMaxNumberOfEntries(command);
 
@@ -38,7 +38,7 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     {
         // Read the optional -r flag, which indicates that the content of file should be appended to history.
         int index = command.Arguments.IndexOf("-r");
-        if (index <= -1 || (index + 1) >= command.Arguments.Count - 1) 
+        if (index <= -1 || (index + 1) > command.Arguments.Count - 1) 
             return false;
         
         string fileName = command.Arguments[index + 1];
