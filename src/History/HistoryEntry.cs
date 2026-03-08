@@ -12,6 +12,6 @@ public sealed record HistoryEntry(string CommandName, IEnumerable<string>? Argum
     {
         string numberText = withNumber ? $"{Number}  " : string.Empty;
         string args = Arguments is not null ? " " + string.Join(' ', Arguments) : string.Empty;
-        return $"{numberText} {CommandName}{args}".TrimEnd();
+        return $"{numberText}{CommandName}{args}".TrimEnd();
     }
 }
