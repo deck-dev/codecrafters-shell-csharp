@@ -1,13 +1,11 @@
 // File documentation: part of the Codecrafters.Shell implementation.
-using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 
 namespace Codecrafters.Shell.Services;
 
 public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
 {
     private const string PathEnvVariable = "PATH";
-
+    
     /// <summary>
     /// Returns the first executable matching the command name found in <c>PATH</c>.
     /// </summary>
@@ -17,7 +15,7 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
     public async Task<string?> FirstThatMatchAsync(string commandName,
         CancellationToken cancellationToken = default)
     {
-        string[] paths = Environment.GetEnvironmentVariable(PathEnvVariable)?.Split(Path.PathSeparator) ?? [];
+        string[] paths = GetSearchPaths();
         var strategy = factory.Create(Environment.OSVersion.Platform);
 
         foreach (string path in paths)
@@ -48,7 +46,7 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
     /// <returns>The file name (without directory) of the first matching executable, or <see langword="null"/> if none is found.</returns>
     public async Task<string?> FirstThatStartsWithAsync(string partial, CancellationToken cancellationToken = default)
     {
-        string[] paths = Environment.GetEnvironmentVariable(PathEnvVariable)?.Split(Path.PathSeparator) ?? [];
+        string[] paths = GetSearchPaths();
         var strategy = factory.Create(Environment.OSVersion.Platform);
 
         foreach (string path in paths)
@@ -84,7 +82,7 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
     public async Task<IEnumerable<string>> WhereStartsWithAsync(string partial, CancellationToken cancellationToken = default)
     {
         List<string> commands = [];
-        string[] paths = Environment.GetEnvironmentVariable(PathEnvVariable)?.Split(Path.PathSeparator) ?? [];
+        string[] paths = GetSearchPaths();
         var strategy = factory.Create(Environment.OSVersion.Platform);
 
         foreach (string path in paths)
@@ -107,5 +105,38 @@ public sealed class ExternalCommandFetcher(FileStrategyFactory factory)
             }
         }
         return commands;
+    }
+    
+    /// <summary>
+    /// Collects all directories from the <c>PATH</c> environment variable across
+    /// <see cref="EnvironmentVariableTarget.Machine"/> (system),
+    /// <see cref="EnvironmentVariableTarget.User"/>, and
+    /// <see cref="EnvironmentVariableTarget.Process"/> scopes.
+    /// Duplicates are removed while preserving the first-seen order
+    /// (system → user → process).
+    /// </summary>
+    /// <returns>A deduplicated array of directory paths.</returns>
+    private static string[] GetSearchPaths()
+    {
+        var dirs = new List<string>();
+
+        foreach (var target in new[]
+                 {
+                     EnvironmentVariableTarget.Machine,
+                     EnvironmentVariableTarget.User,
+                     EnvironmentVariableTarget.Process
+                 })
+        {
+            string? value = Environment.GetEnvironmentVariable(PathEnvVariable, target);
+            if (string.IsNullOrWhiteSpace(value))
+                continue;
+
+            dirs.AddRange(value.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        // Deduplicate while preserving order (case-insensitive on Windows).
+        return dirs
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }

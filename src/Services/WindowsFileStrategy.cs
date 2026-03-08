@@ -9,9 +9,8 @@ internal class WindowsFileStrategy : IFileStrategy
     {
         // In Windows, we can execute files with .exe, .cmd, .bat, .com extensions.
         string[] executableExtensions = [".exe", ".cmd", ".bat", ".com"];
-        string? cmd = executableExtensions
-            .Select(ext => filePath + ext)
-            .FirstOrDefault(File.Exists);
+        bool isValid = executableExtensions.Any(ext
+            => Path.GetExtension(filePath).Equals(ext) &&  File.Exists(filePath));
+        string? cmd = isValid ? Path.GetFileNameWithoutExtension(filePath) : null;
         return Task.FromResult(cmd);
     }
-}
