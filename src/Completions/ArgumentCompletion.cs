@@ -16,7 +16,7 @@ namespace Codecrafters.Shell.Completions;
 /// </list>
 /// </summary>
 public sealed class ArgumentCompletion(
-    FileFetcher fileFetcher,
+    FileSystemFetcher fileSystemFetcher,
     Lcp lcp) : ICommand<ArgumentCompletionRequest, ArgumentCompletionResponse>
 {
     /// <summary>
@@ -43,7 +43,7 @@ public sealed class ArgumentCompletion(
         var lastKey = request.LastKey;
         string prompt = request.Prompt;
         
-        string[] filenames = fileFetcher.GetFilenamesThatStartsWith(prompt);
+        string[] filenames = fileSystemFetcher.GetEntriesThatStartsWith(prompt);
 
         // Try to extract the longest common prefix (LCP) among all matches.
         // If an LCP exists that is longer than the current input, complete to the LCP instead of the full Argument.

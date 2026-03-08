@@ -1,8 +1,8 @@
 ﻿namespace Codecrafters.Shell.Services;
 
-public sealed class FileFetcher
+public sealed class FileSystemFetcher
 {
-    public string[] GetFilenamesThatStartsWith(string prompt)
+    public string[] GetEntriesThatStartsWith(string prompt)
     {
         string currentDir = Directory.GetCurrentDirectory();
         
@@ -13,11 +13,17 @@ public sealed class FileFetcher
             : currentDir;
         string filePrefix = Path.GetFileName(prompt);
 
-        string[] filenames = Directory.Exists(searchDir)
+        string[] entries = Directory.Exists(searchDir)
             ? Directory.GetFileSystemEntries(searchDir, $"{filePrefix}*")
             : [];
-        return filenames
-            .Select(f => Path.GetRelativePath(currentDir, f))
+        return entries
+            .Select(f =>
+            {
+                string relative = Path.GetRelativePath(currentDir, f);
+                // Append a trailing separator for directories so the caller can
+                // distinguish folders from files (and continue tab-completing into them).
+                return Directory.Exists(f) ? relative + Path.DirectorySeparatorChar : relative;
+            })
             .Where(f => !string.IsNullOrWhiteSpace(f))
             .ToArray();
     }
