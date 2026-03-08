@@ -53,9 +53,12 @@ public sealed class PromptInputReader(
                     case ConsoleKey.Tab:
                         bool handled = await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
                         if (handled)
+                        {
+                            // Skip updating _lastKey to Tab if we handled the Tab key,
+                            // so that a subsequent Tab press will be treated as a double-Tab for displaying candidates.
                             continue;
-                        else
-                            break;
+                        }
+                        break;
 
                     default:
                         HandleCharacter(input, keyInfo);
@@ -180,13 +183,10 @@ public sealed class PromptInputReader(
     /// <param name="cmd">The fully matched command name.</param>
     private static void WriteCompleteCommand(StringBuilder input, string cmd)
     {
-        // Erase the current input by writing backspaces over each character,
-        // then overwrite with spaces and backspace again to clear the line.
-        int length = input.Length;
-        Console.Write(new string('\b', length));
-        Console.Write(new string(' ', length));
-        Console.Write(new string('\b', length));
-
+        // Erase current input from console
+        Console.Write(new string('\b', input.Length) + new string(' ', input.Length) + new string('\b', input.Length));
+        
+        // Append the completed command and a trailing space to the input buffer, then write it to the console.
         input.Clear();
         input.Append(cmd);
         input.Append(' ');
