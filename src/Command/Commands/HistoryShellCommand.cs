@@ -15,13 +15,20 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
         string? numPar = command.Arguments.FirstOrDefault(x => int.TryParse(x, out _));
         int numEntries = numPar is not null ? int.Parse(numPar) : -1;
 
-        // Read the optional -r flag, which indicates that the output should be reversed (most recent entries first).
+        // Read the optional -r flag, which indicates that the content of file should be appended to history.
         int index = command.Arguments.IndexOf("-r");
         if (index > -1 && (index + 1) < command.Arguments.Count - 1)
         {
             string fileName = command.Arguments[index + 1];
-            string content = File.ReadAllText(fileName);
-            return Task.FromResult(new CommandOutput(content));
+            string[] rows = File.ReadAllLines(fileName);
+            foreach (string row in rows)
+            {
+                string[] parts = row.Split(' ');
+                if (parts.Length <= 0)
+                    continue;
+                var entry = new HistoryEntry(parts.First(), parts.Skip(1).ToArray());
+                history.Publish(entry);
+            }
         }
 
         string result = string.Join(
