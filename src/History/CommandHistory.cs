@@ -1,5 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using System.Collections.ObjectModel;
 
 namespace Codecrafters.Shell.History;
 
@@ -14,6 +13,7 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
 {
     private readonly ConcurrentQueue<HistoryEntry> _entries = [];
     private readonly IDisposable _newEntryDisposable;
+    private int _currentIndex;
     private bool _disposed;
 
     /// <summary>
@@ -27,24 +27,32 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
         _newEntryDisposable = NewEntry.Subscribe(new HistoryEntryObserver(this));
     }
 
-    /// <summary>
-    ///     A read-only snapshot of every entry recorded so far, in insertion order.
-    /// </summary>
-    public ReadOnlyCollection<HistoryEntry> Entries => _entries.ToList().AsReadOnly();
-
     /// <inheritdoc />
     public void Publish(HistoryEntry entry)
     {
-        entry.Number = _entries.Count + 1;
+        _currentIndex = _entries.Count;
+        entry.Number = _currentIndex + 1;
         _entries.Enqueue(entry);
     }
 
-    /// <summary>
-    ///     Removes all entries from the history.
-    /// </summary>
-    public void Clear()
+    public HistoryEntry? Previous()
     {
-        _entries.Clear();
+        if (--_currentIndex <= 0)
+            _currentIndex = 0;
+        
+        return _entries.IsEmpty
+            ? null
+            : _entries.ElementAt(_currentIndex);
+    }
+    
+    public HistoryEntry? Next()
+    {
+        if (++_currentIndex >= _entries.Count - 1)
+            _currentIndex = _entries.Count - 1;
+        
+        return _entries.IsEmpty
+            ? null
+            : _entries.ElementAt(_currentIndex);
     }
 
     /// <inheritdoc />
@@ -87,6 +95,6 @@ public sealed class CommandHistory : ICommandHistoryPublisher, ICommandHistorySu
 
     public IEnumerable<HistoryEntry> GetLastEntries(int? numEntries)
     {
-        return numEntries is > 0 ? Entries.TakeLast(numEntries.Value) : Entries;
+        return numEntries is > 0 ? _entries.TakeLast(numEntries.Value) : _entries;
     }
 }

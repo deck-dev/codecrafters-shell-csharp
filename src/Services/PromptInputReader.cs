@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using Codecrafters.Shell.Completions;
+using Codecrafters.Shell.History;
 
 namespace Codecrafters.Shell.Services;
 
@@ -8,6 +9,7 @@ namespace Codecrafters.Shell.Services;
 ///     real-time Tab autocompletion for both builtin and external commands.
 /// </summary>
 public sealed class PromptInputReader(
+    CommandHistory history,
     CommandCompletion commandCompletion,
     ArgumentCompletion argumentCompletion)
 {
@@ -68,6 +70,14 @@ public sealed class PromptInputReader(
                     case ConsoleKey.Backspace:
                         HandleBackspace(input);
                         break;
+                    
+                    case ConsoleKey.UpArrow:
+                        HandleArrows(ConsoleKey.UpArrow, input);
+                        break;
+                    
+                    case ConsoleKey.DownArrow:
+                        HandleArrows(ConsoleKey.DownArrow, input);
+                        break;
 
                     case ConsoleKey.Tab:
                         lastKey = await HandleTabAsync(input, cancellationToken).ConfigureAwait(false);
@@ -88,6 +98,25 @@ public sealed class PromptInputReader(
             }
     }
 
+    private void HandleArrows(ConsoleKey key, StringBuilder input)
+    {
+        var entry = key switch
+        {
+            ConsoleKey.UpArrow => history.Previous(),
+            ConsoleKey.DownArrow => history.Next(),
+            _ => null
+        };
+        
+        if (entry is null)
+            return;
+        
+        string prompt = entry.Stringify(false);
+        ConsoleUtils.ClearPrompt(input.Length);
+        input.Clear();
+        input.Append(prompt);
+        Console.Write(prompt);
+    }
+    
     /// <summary>
     ///     Removes the last character from the input buffer and the console.
     /// </summary>

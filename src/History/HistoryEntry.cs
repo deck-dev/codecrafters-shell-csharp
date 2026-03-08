@@ -7,4 +7,11 @@
 public sealed record HistoryEntry(string CommandName, IEnumerable<string>? Arguments)
 {
     public int Number { get; set; }
+    
+    public string Stringify(bool withNumber = false)
+    {
+        string numberText = withNumber ? $"{Number}  " : string.Empty;
+        string args = Arguments is not null ? " " + string.Join(' ', Arguments) : string.Empty;
+        return $"{numberText} {CommandName}{args}".TrimEnd();
+    }
 }
