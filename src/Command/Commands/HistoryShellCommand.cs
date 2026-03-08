@@ -29,6 +29,7 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
                 var entry = new HistoryEntry(parts.First(), parts.Skip(1).ToArray());
                 history.Publish(entry);
             }
+            return Task.FromResult(new CommandOutput());
         }
 
         string result = string.Join(
