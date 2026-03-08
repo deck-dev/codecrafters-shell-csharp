@@ -68,7 +68,7 @@ public sealed class ArgumentCompletion(
                  lastKey = AutoCompleteArgument(input, prompt, entries.First());
                  break;
             default:
-                lastKey = HandleDoubleTab(input, prompt, lastKey, names);
+                lastKey = HandleDoubleTab(input, prompt, lastKey, entries);
                 break;
         }
         
@@ -85,13 +85,13 @@ public sealed class ArgumentCompletion(
     /// <param name="input">The current input buffer.</param>
     /// <param name="partial">The text typed so far (prefix to match).</param>
     /// <param name="lastKey">The key pressed immediately before this Tab.</param>
-    /// <param name="arguments">The sorted array of all matching Argument names.</param>
+    /// <param name="entries">The sorted array of all matching Argument names.</param>
     /// <returns>
     /// The <see cref="ConsoleKey"/> corresponding to the last character of
     /// <paramref name="partial"/>, or <see cref="ConsoleKey.None"/> if the
     /// previous key was not Tab.
     /// </returns>
-    private static ConsoleKey HandleDoubleTab(StringBuilder input, string partial, ConsoleKey lastKey, string[] arguments)
+    private static ConsoleKey HandleDoubleTab(StringBuilder input, string partial, ConsoleKey lastKey, FileSystemInfo[] entries)
     {
         if (lastKey != ConsoleKey.Tab)
         {
@@ -101,7 +101,7 @@ public sealed class ArgumentCompletion(
 
         // Show all Arguments that match the current input, separated by two spaces.
         Console.WriteLine();
-        DisplayArguments(arguments);
+        DisplayArguments(entries);
 
         // Display a new prompt with the original Argument prefix.
         Console.WriteLine();
@@ -135,18 +135,24 @@ public sealed class ArgumentCompletion(
         // Remove the partial argument from the end of the input buffer.
         input.Remove(input.Length - prompt.Length, prompt.Length);
 
+        string name = PrintEntry(input, entry, out bool isDirectory);
+
+        return isDirectory
+            ? ConsoleUtils.GetLastKeyOrDefault(name)
+            : ConsoleKey.Spacebar;
+    }
+
+    private static string PrintEntry(StringBuilder input, FileSystemInfo entry, out bool isDirectory)
+    {
         string name = Path.GetRelativePath(Directory.GetCurrentDirectory(), entry.FullName);
-        bool isDirectory = entry is DirectoryInfo;
+        isDirectory = entry is DirectoryInfo;
         string suffix = isDirectory ? Path.DirectorySeparatorChar.ToString() : " ";
 
         // Append the completed argument and the appropriate suffix.
         input.Append(name);
         input.Append(suffix);
         Console.Write(name + suffix);
-
-        return isDirectory
-            ? ConsoleUtils.GetLastKeyOrDefault(name)
-            : ConsoleKey.Spacebar;
+        return name;
     }
 
     /// <summary>
@@ -182,14 +188,11 @@ public sealed class ArgumentCompletion(
     /// Trailing whitespace is trimmed from the final output.
     /// </summary>
     /// <param name="args">The Argument names to display.</param>
-    private static void DisplayArguments(params string[] args)
+    private static void DisplayArguments(params FileSystemInfo[] args)
     {
         var sb = new StringBuilder();
-        foreach (string arg in args)
-        {
-            sb.Append(arg);
-            sb.Append("  ");
-        }
+        foreach (FileSystemInfo arg in args)
+           PrintEntry(sb, arg, out _);
         Console.Write(sb.ToString().Trim());
     }
 }
