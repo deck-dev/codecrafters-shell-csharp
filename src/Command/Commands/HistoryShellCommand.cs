@@ -1,5 +1,4 @@
-﻿using Codecrafters.Shell.Exceptions;
-using Codecrafters.Shell.History;
+﻿using Codecrafters.Shell.History;
 using Codecrafters.Shell.Parser;
 
 namespace Codecrafters.Shell.Command.Commands;
@@ -10,17 +9,14 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
 
     public Task<CommandOutput> ExecuteAsync(CommandCall command, string? pipedInput, CancellationToken token)
     {
-        if (ReadHistoryFromFile(command))
-            return Task.FromResult(new CommandOutput());
-        
-        if (WriteHistoryToFile(command))
+        if (ReadHistoryFromFile(command) || WriteHistoryToFile(command) || AppendHistoryToFile(command))
             return Task.FromResult(new CommandOutput());
 
         int numEntries = GetMaxNumberOfEntries(command);
 
         string result = string.Join(
             Environment.NewLine,
-            history.GetLastEntries(numEntries).Select((entry, i) =>
+            history.GetLastEntries(numEntries).Select(entry =>
             {
                 string row = $"    {entry.Stringify(true)}";
                 return row;
@@ -39,7 +35,7 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
     
     private bool WriteHistoryToFile(CommandCall command)
     {
-        // Read the optional -w flag, which indicates that the content of history should be append to file.
+        // Read the optional -w flag, which indicates that the content of history should be written to file.
         int index = command.Arguments.IndexOf("-w");
         if (index <= -1 || (index + 1) >= command.Arguments.Count) 
             return false;
@@ -47,6 +43,19 @@ public sealed class HistoryShellCommand(CommandHistory history) : IShellCommand
         string fileName = command.Arguments[index + 1];
         string[] rows = history.GetLastEntries().Select(entry => entry.Stringify()).ToArray();
         File.WriteAllLines(fileName, rows);
+        return true;
+    }
+    
+    private bool AppendHistoryToFile(CommandCall command)
+    {
+        // Read the optional -a flag, which indicates that the content of history should be appended to file.
+        int index = command.Arguments.IndexOf("-a");
+        if (index <= -1 || (index + 1) >= command.Arguments.Count) 
+            return false;
+        
+        string fileName = command.Arguments[index + 1];
+        string[] rows = history.GetLastEntries().Select(entry => entry.Stringify()).ToArray();
+        File.AppendAllLines(fileName, rows);
         return true;
     }
 
